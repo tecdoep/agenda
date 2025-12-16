@@ -1,0 +1,10 @@
+﻿namespace Agenda.Enums;
+
+public enum ReportPeriod
+{
+    Today,
+    Tomorrow,
+    TwoDays,
+    Week,
+    Month
+}

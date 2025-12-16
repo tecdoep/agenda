@@ -6,7 +6,7 @@ public interface IRepository<T>
 {
     Task<IEnumerable<T>> GetAll();
     Task<IEnumerable<T>> FilterById(int id) => throw new NotImplementedException("FilterById no está implementado");
-    Task<T?> GetById(int id);
+    Task<T> GetById(int id);
     Task<TransactionEN> Insert(T entity) => throw new NotImplementedException("GetById no está implementado");
     Task<TransactionEN> Update(T entity) => throw new NotImplementedException("GetById no está implementado");
     Task<TransactionEN> Delete(int id) => throw new NotImplementedException("GetById no está implementado");

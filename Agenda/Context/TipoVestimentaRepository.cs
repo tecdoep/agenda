@@ -9,7 +9,7 @@ public class TipoVestimentaRepository(IDatabaseService db) : IRepository<TipoVes
     private readonly IDatabaseService _db = db;
     public async Task<IEnumerable<TipoVestimenta>> GetAll()
     {
-        return await _db.GetRowsObject<TipoVestimenta>("select id_vestimenta,tipo_vestimenta from TB_TIPO_VESTIMENTA",null,false);
+        return await _db.GetRowsObject<TipoVestimenta>("select id_vestimenta,tipo_vestimenta from TB_TIPO_VESTIMENTA", null, false);
     }
 
     public Task<TipoVestimenta?> GetById(int id)

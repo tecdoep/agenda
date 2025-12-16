@@ -10,9 +10,9 @@ namespace Agenda.Controllers;
 [Authorize]
 public class LocalidadController(IDbRepositoryManager repositoryManager, ILogger<LocalidadController> logger, IOutputCacheStore outputCacheStore) : ControllerBase
 {
-    IDbRepositoryManager _repositoryManager = repositoryManager;
-    ILogger<LocalidadController> _logger = logger;
-    IOutputCacheStore _outputCacheStore = outputCacheStore;
+    private readonly IDbRepositoryManager _repositoryManager = repositoryManager;
+    private readonly ILogger<LocalidadController> _logger = logger;
+    private readonly IOutputCacheStore _outputCacheStore = outputCacheStore;
     private const string _cacheTag = "localidades";
 
     [HttpGet("{idMunicipio:int}")]

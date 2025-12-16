@@ -10,16 +10,26 @@ namespace Agenda.Controllers;
 [Authorize]
 public class FuncionariosController(IDbRepositoryManager repositoryManager, ILogger<FuncionariosController> logger, IOutputCacheStore outputCacheStore) : ControllerBase
 {
-    IDbRepositoryManager _repositoryManager = repositoryManager;
-    ILogger<FuncionariosController> _logger = logger;
-    IOutputCacheStore _outputCacheStore = outputCacheStore;
+    private readonly IDbRepositoryManager _repositoryManager = repositoryManager;
+    private readonly ILogger<FuncionariosController> _logger = logger;
+    private readonly IOutputCacheStore _outputCacheStore = outputCacheStore;
     private const string _cacheTag = "funcionarios";
 
     [HttpGet]
     [OutputCache(Tags = [_cacheTag])]
     public async Task<IActionResult> Index()
     {
+        var idUserAuth = User.FindFirst("id")?.Value ?? "0";
         var list = await _repositoryManager.FuncionarioRepository.GetAll();
+        return Ok(list);
+    }
+    [HttpGet("ByUserAuth")]
+    [OutputCache(Tags = [_cacheTag])]
+
+    public async Task<IActionResult> GetByUserAuth()
+    {
+        var idUserAuth = User.FindFirst("id")?.Value ?? "0";
+        var list = await _repositoryManager.FuncionarioRepository.GetByUserId(int.Parse(idUserAuth));
         return Ok(list);
     }
 

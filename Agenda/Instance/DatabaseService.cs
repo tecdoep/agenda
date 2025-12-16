@@ -14,12 +14,10 @@ public class DatabaseService(IAgendaSqlExecutor sqlExecutor, IDataMapper dataMap
 
     public async Task<List<T>> GetRowsObject<T>(string storedProcedure, Dictionary<string, object>? parameters = null, bool setStoreProcedure = true) where T : new()
     {
-
         using var reader = await _sqlExecutor.ExecuteReaderAsync(storedProcedure, parameters, setStoreProcedure);
         return _dataMapper.MapToObject<T>(reader);
-
     }
-    public async Task<T> GetRow<T>(string storedProcedure, Dictionary<string, object>? parameters = null, bool setStoreProcedure = true) where T : new()
+    public async Task<T?> GetRow<T>(string storedProcedure, Dictionary<string, object>? parameters = null, bool setStoreProcedure = true) where T : new()
     {
         var rows = await GetRowsObject<T>(storedProcedure, parameters, setStoreProcedure);
         return rows.FirstOrDefault();

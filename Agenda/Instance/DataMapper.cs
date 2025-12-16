@@ -10,13 +10,13 @@ public class DataMapper : IDataMapper
 {
     private static readonly ConcurrentDictionary<Type, PropertyInfo[]> _propertyCache = new();
 
-    public List<Dictionary<string, object>> MapToDictionary(SqlDataReader reader)
+    public List<Dictionary<string, object?>> MapToDictionary(SqlDataReader reader)
     {
-        var results = new List<Dictionary<string, object>>();
+        var results = new List<Dictionary<string, object?>>();
 
         while (reader.Read())
         {
-            var row = new Dictionary<string, object>();
+            var row = new Dictionary<string, object?>();
             for (int i = 0; i < reader.FieldCount; i++)
             {
                 row[reader.GetName(i)] = reader.IsDBNull(i) ? null : reader.GetValue(i);
@@ -75,7 +75,7 @@ public class DataMapper : IDataMapper
                         }
 
                         var arrCsv = strVal
-                            .Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
+                            .Split([','], StringSplitOptions.RemoveEmptyEntries)
                             .Select(x => x.Trim())
                             .ToArray();
                         property.SetValue(obj, arrCsv);

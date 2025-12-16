@@ -1,0 +1,128 @@
+using Agenda.Context.Reports.Strategies;
+using Agenda.Enums;
+using Agenda.Interfaces.Reports;
+using Agenda.Models;
+using iText.IO.Font.Constants;
+using iText.Kernel.Font;
+using iText.Kernel.Pdf;
+using iText.Kernel.Pdf.Event;
+using iText.Layout;
+using iText.Layout.Element;
+using iText.Layout.Properties;
+
+namespace Agenda.Context.Reports.Pdf;
+
+public class PdfTableBuilder
+{
+    public void CreateEventsTable(Stream outputStream, IEnumerable<Evento> eventos, TipoReporte tipoReporte)
+    {
+        var strategy = ReportTableStrategyFactory.GetStrategy(tipoReporte);
+
+        using var writer = new PdfWriter(outputStream);
+        using var pdf = new PdfDocument(writer);
+        using var document = new Document(pdf);
+
+        pdf.AddEventHandler(PdfDocumentEvent.END_PAGE, new HeaderFooterEventHandler());
+
+        PdfDocumentConfigurator.ConfigureDocument(document);
+
+        if (!eventos.Any())
+        {
+            PdfDocumentConfigurator.AddEmptyReportMessage(document);
+        }
+        else
+        {
+            PdfDocumentConfigurator.AddTitle(document, tipoReporte.GetDescription());
+
+            var table = CreateTableWithHeaders(strategy);
+            var colspan = strategy.GetMergeColumnsCount();
+
+            var fechaPivot = eventos.First().fecha;
+
+            AddDateHeader(table, colspan, fechaPivot);
+
+            foreach (var evento in eventos)
+            {
+                if (evento.fecha.Date != fechaPivot.Date)
+                {
+                    fechaPivot = evento.fecha;
+                    AddDateHeader(table, colspan, fechaPivot);
+                }
+
+                AddEventRow(table, evento, strategy);
+            }
+
+            document.Add(table);
+        }
+    }
+
+    private static Table CreateTableWithHeaders(IReportTableStrategy strategy)
+    {
+        var headers = strategy.GetHeaders();
+        var columnWidths = strategy.GetColumnWidths();
+        var widths = columnWidths.Select(w => float.Parse(w)).ToArray();
+
+        var table = new Table(UnitValue.CreatePercentArray(widths))
+            .SetWidth(UnitValue.CreatePercentValue(100))
+            .SetMarginBottom(0);
+
+        var boldFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD);
+
+        foreach (var header in headers)
+        {
+            var headerCell = new Cell()
+                .Add(new Paragraph(header).SetFont(boldFont))
+                .SetTextAlignment(TextAlignment.CENTER)
+                .SetBackgroundColor(PdfDocumentConfigurator.HeaderBackgroundColor)
+                .SetFontColor(PdfDocumentConfigurator.HeaderTextColor)
+                .SetPadding(4);
+
+            table.AddHeaderCell(headerCell);
+        }
+
+        return table;
+    }
+
+    private static void AddDateHeader(Table table, int colspan, DateTime fecha)
+    {
+        var dateText = fecha.ToString("dd 'de' MMMM 'de' yyyy");
+
+        var cell = new Cell(1, colspan)
+            .Add(new Paragraph(dateText)
+            .SetFontSize(12))
+            .SetTextAlignment(TextAlignment.CENTER)
+            .SetVerticalAlignment(VerticalAlignment.MIDDLE)
+            .SetPadding(2f)
+            .SetBackgroundColor(PdfDocumentConfigurator.DateHeaderBackgroundColor)
+            .SetBorderBottom(new iText.Layout.Borders.SolidBorder(PdfDocumentConfigurator.BorderColor, 0.5f))
+            .SetBorderLeft(new iText.Layout.Borders.SolidBorder(PdfDocumentConfigurator.BorderColor, 0.5f))
+            .SetBorderRight(new iText.Layout.Borders.SolidBorder(PdfDocumentConfigurator.BorderColor, 0.5f))
+            .SetBorderTop(iText.Layout.Borders.Border.NO_BORDER);
+
+        table.AddCell(cell);
+    }
+
+    private static void AddEventRow(Table table, Evento evento, IReportTableStrategy strategy)
+    {
+        var cellData = strategy.GetCellData(evento);
+
+        for (int i = 0; i < cellData.Length; i++)
+        {
+            var justified = strategy.GetColumnTextJustification(i);
+
+            var cell = new Cell()
+                .Add(new Paragraph(cellData[i] ?? "")
+                    .SetTextAlignment(justified!)
+                    .SetMultipliedLeading(1.0f)
+                 )
+                .SetTextAlignment(TextAlignment.LEFT)
+                .SetPadding(4)
+                .SetVerticalAlignment(VerticalAlignment.MIDDLE)
+                .SetBorderBottom(new iText.Layout.Borders.SolidBorder(PdfDocumentConfigurator.BorderColor, 0.5f))
+                .SetBorderLeft(new iText.Layout.Borders.SolidBorder(PdfDocumentConfigurator.BorderColor, 0.5f))
+                .SetBorderRight(new iText.Layout.Borders.SolidBorder(PdfDocumentConfigurator.BorderColor, 0.5f));
+
+            table.AddCell(cell);
+        }
+    }
+}

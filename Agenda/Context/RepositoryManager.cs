@@ -9,7 +9,7 @@ public class RepositoryManager(
     IRepository<Municipio> municipioRepository,
     IRepository<Localidad> localidadRepository,
     IEventoRepository eventoRepository,
-    IRepository<Funcionario> funcionarioRepository,
+    IFuncionariosRepository funcionarioRepository,
     IRepository<TipoVestimenta> tipoVestimentaRepository
 ) : IDbRepositoryManager, IDisposable
 {
@@ -20,7 +20,7 @@ public class RepositoryManager(
     public IRepository<Municipio> MunicipioRepository { get; } = municipioRepository;
     public IRepository<Localidad> LocalidadRepository { get; } = localidadRepository;
     public IEventoRepository EventoRepository { get; } = eventoRepository;
-    public IRepository<Funcionario> FuncionarioRepository { get; } = funcionarioRepository;
+    public IFuncionariosRepository FuncionarioRepository { get; } = funcionarioRepository;
 
     public IRepository<TipoVestimenta> TipoVestimentaRepository { get; } = tipoVestimentaRepository;
 

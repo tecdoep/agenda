@@ -1,9 +1,12 @@
 using Agenda.Context;
+using Agenda.Context.Reports;
 using Agenda.Instance;
 using Agenda.Interfaces.BD;
+using Agenda.Interfaces.Reports;
 using Agenda.Interfaces.Repository;
 using Agenda.Interfaces.Service;
 using Agenda.Models;
+using Agenda.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.IdentityModel.Tokens;
@@ -21,31 +24,34 @@ Log.Logger = new LoggerConfiguration()
 
 var configuration = builder.Configuration;
 builder.Host.UseSerilog();
-/*builder.Services.AddScoped<ISqlExecutor>(provider =>
-        new SqlExecutor(connectionString: configuration.GetConnectionString("DBAgenda") ?? ""));
-*/
+
 builder.Services.AddScoped<IAgendaSqlExecutor>(provider =>
     new AgendaSqlExecutor(configuration.GetConnectionString("DBAgenda") ?? ""));
 
 builder.Services.AddScoped<IOtraBaseSqlExecutor>(provider =>
     new OtraBaseSqlExecutor(configuration.GetConnectionString("DBGestion") ?? ""));
-// Add services to the container.
-builder.Services.AddScoped<IJwtService, JwtService>();
-builder.Services.AddScoped<IDataMapper, DataMapper>();
+
+builder.Services.AddSingleton<IJwtService, JwtService>();
+builder.Services.AddSingleton<IDataMapper, DataMapper>();
 builder.Services.AddScoped<IDatabaseService, DatabaseService>();
-builder.Services.AddScoped< DatabaseServiceGestion>();
-//controllers
+builder.Services.AddScoped<IDatabaseGestionService, DatabaseServiceGestion>();
+
 builder.Services.AddControllers();
-//Repositorios
+
 builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
 builder.Services.AddScoped<IRepository<Estado>, EstadoRepository>();
 builder.Services.AddScoped<IRepository<Municipio>, MunicipioRepository>();
 builder.Services.AddScoped<IRepository<Localidad>, LocalidadRepository>();
 builder.Services.AddScoped<IEventoRepository, EventoRepository>();
-builder.Services.AddScoped<IRepository<Funcionario>, FuncionariosRepository>();
+builder.Services.AddScoped<IFuncionariosRepository, FuncionariosRepository>();
 builder.Services.AddScoped<IRepository<TipoVestimenta>, TipoVestimentaRepository>();
+builder.Services.AddSingleton<WordReportGenerator>();
+builder.Services.AddSingleton<ExcelReportGenerator>();
+builder.Services.AddSingleton<PdfReportGenerator>();
+builder.Services.AddSingleton<IReportGeneratorFactory, ReportGeneratorFactory>();
+builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddScoped<IDbRepositoryManager, RepositoryManager>();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
 {
@@ -58,9 +64,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
         ValidIssuer = configuration["JWT:Issuer"],
         ValidAudience = configuration["JWT:Audience"],
         IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(configuration["JWT:Key"]!))
-
     };
 });
+
 builder.Services.AddSwaggerGen(option =>
 {
     option.SwaggerDoc("v1", new OpenApiInfo { Title = "Agenda API", Version = "v1" });
@@ -89,7 +95,6 @@ builder.Services.AddSwaggerGen(option =>
         }
     });
 });
-builder.Services.AddEndpointsApiExplorer();
 
 builder.Services.AddOutputCache(options =>
 {
@@ -108,78 +113,56 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+app.UseExceptionHandler(appError =>
 {
-
-    app.UseSwagger();
-    app.UseSwaggerUI(options =>
+    appError.Run(async context =>
     {
-        options.SwaggerEndpoint("/swagger/v1/swagger.json", "v1");
-        options.ConfigObject.Filter = "true";
+        var exceptionHandlerFeature = context.Features.Get<IExceptionHandlerFeature>();
+        if (exceptionHandlerFeature?.Error != null)
+        {
+            var logger = context.RequestServices.GetRequiredService<ILogger<Program>>();
+            logger.LogError(exceptionHandlerFeature.Error, "Error no manejado en la aplicación");
+
+            if (!context.Response.HasStarted)
+            {
+                context.Response.StatusCode = 500;
+                context.Response.ContentType = "application/json";
+
+                if (app.Environment.IsDevelopment())
+                {
+                    await context.Response.WriteAsJsonAsync(new
+                    {
+                        success = 0,
+                        error = exceptionHandlerFeature.Error.Message,
+                        stackTrace = exceptionHandlerFeature.Error.StackTrace
+                    });
+                }
+                else
+                {
+                    await context.Response.WriteAsJsonAsync(new { success = 0, error = "Internal Server Error" });
+                }
+            }
+        }
     });
-    app.UseExceptionHandler("/error-development");
-}
-else
+});
+
+//if (app.Environment.IsDevelopment())
+//{
+app.UseSwagger();
+app.UseSwaggerUI(options =>
 {
-    app.UseExceptionHandler("/error");
-}
+    //options.SwaggerEndpoint("/agenda_backend/swagger/v1/swagger.json", "v1");
+    options.SwaggerEndpoint("/swagger/v1/swagger.json", "v1");
+    options.ConfigObject.Filter = "true";
+});
+//}
 
 app.UseHttpsRedirection();
 app.UseCors("AllowAllOrigins");
 app.UseOutputCache();
-app.UseAuthorization();
 app.UseRouting();
 app.UseAuthorization();
 
 app.MapControllers();
-
-app.Map("/error-development", handler =>
-{
-    handler.Run(async context =>
-    {
-        var exceptionHandler = context.Features.Get<IExceptionHandlerFeature>();
-        await context.Response.WriteAsJsonAsync(new
-        {
-            success = 0,
-            error = exceptionHandler?.Error.Message,
-            stackTrace = exceptionHandler?.Error.StackTrace
-        });
-    });
-});
-
-app.Map("/error", handler =>
-{
-    handler.Run(async context =>
-    {
-        await context.Response.WriteAsJsonAsync(new
-        {
-            success = 0,
-            error = "Internal Server Error"
-        });
-    });
-});
-app.Use(async (context, next) =>
-{
-    try
-    {
-        await next();
-    }
-    catch (Exception ex)
-    {
-        var logger = context.RequestServices.GetRequiredService<ILogger<Program>>();
-        logger.LogError(ex, "Error no manejado");
-
-        if (app.Environment.IsDevelopment())
-        {
-            throw; // Para ver el stacktrace en desarrollo
-        }
-        else
-        {
-            context.Response.StatusCode = 500;
-            await context.Response.WriteAsJsonAsync(new { error = "Internal Server Error" });
-        }
-    }
-});
 
 app.Run();

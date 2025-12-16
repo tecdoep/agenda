@@ -9,7 +9,7 @@ public interface IDbRepositoryManager
     IRepository<Municipio> MunicipioRepository { get; }
     IRepository<Localidad> LocalidadRepository { get; }
     IEventoRepository EventoRepository { get; }
-    IRepository<Funcionario> FuncionarioRepository { get; }
+    IFuncionariosRepository FuncionarioRepository { get; }
     IRepository<TipoVestimenta> TipoVestimentaRepository { get; }
     /*
     IRepository<Concepto> ConceptoRepository { get; }

@@ -21,14 +21,21 @@ public class EventosController(IDbRepositoryManager repositoryManager, ILogger<E
     [OutputCache(Tags = [_cacheTag])]
     public async Task<IActionResult> Index()
     {
-        var list = await _repositoryManager.EventoRepository.GetAll();
+        var idUserAuth = User.FindFirst("id")?.Value;
+        if (idUserAuth == null)
+        {
+            _logger.LogInformation("No se pudo obtener el id del usuario autenticado.");
+            return Unauthorized();
+        }
+        var list = await _repositoryManager.EventoRepository.GetAll(idUserAuth);
         return Ok(list);
     }
 
-    [HttpGet("TodayAndTwoDays")]    
+    [HttpGet("TodayAndTwoDays")]
     public async Task<IActionResult> FilterByTwoDays()
     {
-        var list = await _repositoryManager.EventoRepository.GetTodayTomorroAndTwoDays();
+        var idUserAuth = User.FindFirst("id")?.Value ?? "0";
+        var list = await _repositoryManager.EventoRepository.GetTodayTomorroAndTwoDays(idUserAuth);
         return Ok(list);
     }
 
@@ -42,7 +49,8 @@ public class EventosController(IDbRepositoryManager repositoryManager, ILogger<E
     [HttpGet("{id:int}")]
     public async Task<IActionResult> Details(int id)
     {
-        var evento = await _repositoryManager.EventoRepository.GetById(id);
+        var idUserAuth = User.FindFirst("id")?.Value ?? "";
+        var evento = await _repositoryManager.EventoRepository.GetById(id, idUserAuth);
         if (evento == null)
         {
             return NotFound();
@@ -65,14 +73,15 @@ public class EventosController(IDbRepositoryManager repositoryManager, ILogger<E
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, [FromBody] Evento evento)
     {
-        var eventoExist = await _repositoryManager.EventoRepository.GetById(id);
+        var idUserAuth = User.FindFirst("id")?.Value ?? "0";
+        var eventoExist = await _repositoryManager.EventoRepository.GetById(id, idUserAuth);
         if (eventoExist == null)
         {
             _logger.LogInformation("al intentar actualizar el evento con el id:{id} no se encontró en la base de datos", id);
             return NotFound();
         }
-        
-        var result = await _repositoryManager.EventoRepository.Update(evento,eventoExist);
+
+        var result = await _repositoryManager.EventoRepository.Update(evento, eventoExist);
         if (!result.Success)
         {
             _logger.LogInformation("Ocurrio un error al crear el evento:{evento}", evento);

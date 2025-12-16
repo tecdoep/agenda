@@ -53,15 +53,12 @@ public class SqlExecutor(string connectionString) : ISqlExecutor
     }
     private async Task<SqlDataReader> ExecuteReaderAsync(SqlTransaction transaction, string storedProcedure, Dictionary<string, object>? parameters = null, bool setStoreProcedure = true)
     {
-        bool isLocalConnection = false;
+        //bool isLocalConnection = false;
         var connection = transaction?.Connection ?? new SqlConnection(_connectionString);
-
-
 
         if (transaction == null && connection.State != ConnectionState.Open)
         {
             await connection.OpenAsync();
-            isLocalConnection = true;
         }
 
         var command = new SqlCommand(storedProcedure, connection, transaction)
@@ -71,14 +68,12 @@ public class SqlExecutor(string connectionString) : ISqlExecutor
 
         if (parameters != null)
         {
-
             foreach (var item in parameters)
             {
                 command.Parameters.AddWithValue(item.Key, item.Value ?? DBNull.Value);
-            }
-            //command.Parameters.AddRange(parameters);
+            }            
         }
-        // Pasamos CommandBehavior.CloseConnection para cerrar conexión al cerrar reader
+        
         return await command.ExecuteReaderAsync(transaction == null ? CommandBehavior.CloseConnection : CommandBehavior.Default);
 
     }

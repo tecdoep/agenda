@@ -1,5 +1,4 @@
-﻿using Agenda.Test.Models;
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace Agenda.Models;
 
@@ -33,6 +32,7 @@ public class Evento
     public string? acuerdos { get; set; } = string.Empty;
     public int? dia { get; set; }
     public string[] fungestion { get; set; } = Array.Empty<string>();
-    public string color { get;set; } = string.Empty;
+    public string color { get; set; } = string.Empty;
+    public string? Municipio { get; set; }
 
-}
+    }

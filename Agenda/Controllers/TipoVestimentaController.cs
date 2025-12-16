@@ -10,9 +10,9 @@ namespace Agenda.Controllers;
 [Authorize]
 public class TipoVestimentaController(IDbRepositoryManager repositoryManager, ILogger<TipoVestimentaController> logger, IOutputCacheStore outputCacheStore) : ControllerBase
 {
-    IDbRepositoryManager _repositoryManager = repositoryManager;
-    ILogger<TipoVestimentaController> _logger = logger;
-    IOutputCacheStore _outputCacheStore = outputCacheStore;
+    private readonly IDbRepositoryManager _repositoryManager = repositoryManager;
+    private readonly ILogger<TipoVestimentaController> _logger = logger;
+    private readonly IOutputCacheStore _outputCacheStore = outputCacheStore;
     private const string _cacheTag = "estados";
 
     [HttpGet]

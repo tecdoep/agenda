@@ -10,8 +10,7 @@ public class EstadoRepository(IDatabaseService db) : IRepository<Estado>
     public async Task<IEnumerable<Estado>> GetAll()
     {
         return await _db.GetRowsObject<Estado>("select idEstado,estado from C_Estados", null, false);
-    }
-
+    }  
     public Task<Estado?> GetById(int id)
     {
         throw new NotImplementedException();

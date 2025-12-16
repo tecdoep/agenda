@@ -3,7 +3,7 @@ using Agenda.Models;
 
 namespace Agenda.Instance;
 
-public class DatabaseServiceGestion(IOtraBaseSqlExecutor sqlExecutor, IDataMapper dataMapper) : IDatabaseService
+public class DatabaseServiceGestion(IOtraBaseSqlExecutor sqlExecutor, IDataMapper dataMapper) : IDatabaseGestionService
 {
     private readonly IOtraBaseSqlExecutor _sqlExecutor = sqlExecutor;
     private readonly IDataMapper _dataMapper = dataMapper;
@@ -18,7 +18,7 @@ public class DatabaseServiceGestion(IOtraBaseSqlExecutor sqlExecutor, IDataMappe
         return _dataMapper.MapToObject<T>(reader);
     }
 
-    public async Task<T> GetRow<T>(string storedProcedure, Dictionary<string, object>? parameters = null, bool setStoreProcedure = true) where T : new()
+    public async Task<T?> GetRow<T>(string storedProcedure, Dictionary<string, object>? parameters = null, bool setStoreProcedure = true) where T : new()
     {
         var rows = await GetRowsObject<T>(storedProcedure, parameters, setStoreProcedure);
         return rows.FirstOrDefault();

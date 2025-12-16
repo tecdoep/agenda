@@ -1,24 +1,26 @@
 ﻿using Agenda.Interfaces.Service;
+using Agenda.Models;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 
-namespace Agenda.Models;
+namespace Agenda.Services;
 
 public class JwtService(IConfiguration configuration) : IJwtService
 {
-    IConfiguration _config = configuration;
+    readonly IConfiguration _config = configuration;
     public string GenerateToken(Usuario user)
     {
         var claims = new[]
         {
-            new Claim("id",user.id.ToString()),
+            new Claim("id",user.id.ToString()!),
             new Claim("user", user.NombreUsuario),
-            new Claim("auth", "true"), 
+            new Claim("rol", user.rol??""),
+            new Claim("auth", "true"),
         };
 
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["JWT:Key"]));
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["JWT:Key"] ?? ""));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
         var token = new JwtSecurityToken(

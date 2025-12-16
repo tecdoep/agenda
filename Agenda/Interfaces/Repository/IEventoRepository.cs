@@ -1,15 +1,15 @@
 ﻿using Agenda.Models;
 using Agenda.Test.Models;
 
-namespace Agenda.Interfaces.Repository
+namespace Agenda.Interfaces.Repository;
+
+public interface IEventoRepository 
 {
-    public interface IEventoRepository
-    {
-        Task<IEnumerable<Evento>> GetAll();
-        Task<Evento?> GetById(int id);
-        Task<IEnumerable<Evento>> GetTodayTomorroAndTwoDays();
-        Task<IEnumerable<FuncionarioGestion>> FuncionariosGestion();
-        Task<TransactionEN> Insert(Evento evento);
-        Task<TransactionEN> Update(Evento evento, Evento eventoExist);
-    }
+    Task<IEnumerable<Evento>> GetAll(string userId );
+    Task<IEnumerable<Evento>> GetTodayTomorroAndTwoDays(string userId);
+    Task<IEnumerable<FuncionarioGestion>> FuncionariosGestion();
+    Task<Evento?> GetById(int id, string userId);
+    Task<TransactionEN> Insert(Evento evento);
+    Task<TransactionEN> Update(Evento evento, Evento eventoExist);
+    Task<IEnumerable<Evento>> GetFiltered(string userId,int? idEstado = null, int[]? idMpio = null, int? idLocalidad = null, string? search = null, DateTime? from = null, DateTime? to = null, int? page = null, int? pageSize = null);
 }
