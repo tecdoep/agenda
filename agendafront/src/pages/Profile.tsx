@@ -22,7 +22,7 @@ interface User {
   nombreUsuario: string;
   login: string;
   fechaAlta: Date;
-  funcionarios: string[];
+  funcionariosNombres: string[];
   email: string;
 }
 
@@ -95,7 +95,7 @@ export default function Profile() {
       const formValues = {
         NombreUsuario: usuario.nombreUsuario || "",
         email: usuario.email || "",
-        funcionarios: usuario.funcionarios || [],
+        funcionarios: usuario.funcionariosNombres || [],
       };
       reset(formValues);
     }
@@ -147,14 +147,14 @@ export default function Profile() {
             <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-blue-200/20 to-transparent rounded-full blur-xl"></div>
             <div className="absolute bottom-0 left-0 w-24 h-24 bg-gradient-to-tr from-purple-200/20 to-transparent rounded-full blur-xl"></div>
 
-            <div className="flex items-center gap-6 relative z-10">
+            <div className="flex md:flex-row flex-col items-center gap-6 relative z-10">
               <Avatar className="md:h-32 md:w-32 h-24 w-24 shadow-xl border-4 border-white/50 backdrop-blur-sm ring-2 ring-blue-100/50">
                 <AvatarImage src={""} alt={``} />
                 <AvatarFallback className="md:text-4xl text-3xl font-bold bg-gradient-to-br from-pink-500 to-purple-600 text-white">
                   {getInitials(usuario?.nombreUsuario || "SN")}
                 </AvatarFallback>
               </Avatar>
-              <div className="flex-1">
+              <div className="flex-1 flex flex-col items-center justify-center md:items-start md:justify-start">
                 <CardTitle className="text-slate-800 dark:text-white font-bold md:text-3xl text-xl mb-2 tracking-tight">
                   Información Personal
                 </CardTitle>
@@ -234,14 +234,14 @@ export default function Profile() {
             <div className="space-y-2">
               <Label htmlFor="funcionarios">Ver los eventos de</Label>
               <div className="space-y-2">
-                {usuario?.funcionarios.map((fun, index) => (
+                {usuario?.funcionariosNombres?.map((fun, index) => (
                   <div
                     key={`funcionario-${index}`}
-                    className="flex items-center gap-2 p-2 border rounded-md bg-muted/50"
+                    className="flex items-center gap-2 p-2 border rounded-md bg-muted"
                   >
                     <Avatar className="h-8 w-8">
                       <AvatarImage src={""} alt={fun} />
-                      <AvatarFallback className="text-xs font-semibold">
+                      <AvatarFallback className="text-xs font-semibold bg-primary text-white">
                         {getInitials(fun)}
                       </AvatarFallback>
                     </Avatar>

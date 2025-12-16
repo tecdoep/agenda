@@ -1,3 +1,4 @@
+import { AdminRoute } from "@/components/AdminRoute";
 import BlankLayout from "@/components/BlankLayout";
 import Layout from "@/components/Layout";
 import Auth from "@/pages/Auth";
@@ -12,32 +13,47 @@ import { createBrowserRouter, Navigate } from "react-router";
 
 const Router = [
   {
+    path: "/",
+    element: <Navigate to="/auth" replace />,
+  },
+  {
+    path: "/auth",
+    element: <BlankLayout />,
+    children: [
+      { path: "", element: <Auth /> },
+      { path: "404", element: <Error /> },
+    ],
+  },
+  {
     element: <ProtectedRoutes claims={["auth"]} />,
     children: [
       {
         path: "/",
         element: <Layout />,
         children: [
-          { path: "/dashboard", exact: true, element: <Dashboard /> },
-          { path: "/calendar", element: <CalendarPage /> },
-          { path: "/search", element: <Search /> },
-          { path: "/profile", element: <Profile /> },
-          { path: "/users", element: <Users /> },
-          { path: "*", element: <Navigate to="/auth/404" /> },
+          { path: "dashboard", element: <Dashboard /> },
+          { path: "calendar", element: <CalendarPage /> },
+          { path: "search", element: <Search /> },
+          { path: "profile", element: <Profile /> },
+          {
+            path: "users",
+            element: (
+              <AdminRoute>
+                <Users />
+              </AdminRoute>
+            ),
+          },
         ],
       },
     ],
   },
   {
-    path: "/",
-    element: <BlankLayout />,
-    children: [
-      { path: "/auth", exact: true, element: <Auth /> },
-      { path: "/auth/404", element: <Error /> },
-      { path: "*", element: <Navigate to="/auth/404" /> },
-    ],
+    path: "*",
+    element: <Navigate to="/auth/404" replace />,
   },
 ];
 
-const router = createBrowserRouter(Router);
+const router = createBrowserRouter(Router, {
+  basename: "/agenda",
+});
 export default router;

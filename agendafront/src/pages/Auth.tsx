@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import AuthContext from "@/context/AuthContext";
 import { getClaims, saveToken } from "@/context/Jwt";
-import { Calendar, Lock, User } from "lucide-react";
+import { Calendar, Eye, EyeOff, Lock, LogInIcon, User } from "lucide-react";
 import { useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -21,6 +21,7 @@ export default function Auth() {
   const [usuario, setUsuario] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const { update } = useContext(AuthContext);
 
   const handleSignIn = async (e: React.FormEvent) => {
@@ -37,7 +38,7 @@ export default function Auth() {
       toast.success("Sesión iniciada exitosamente!");
       navigate("/dashboard");
     } catch (error) {
-      toast.error("Error al iniciar sesión: " + error);
+      toast.error("Error al iniciar sesión: credeciales no válidas");
       setLoading(false);
       return;
     }
@@ -79,21 +80,21 @@ export default function Auth() {
         style={{ animationDuration: "8s", animationDelay: "2s" }}
       />
       <Card className="w-full max-w-md shadow-2xl relative z-10 backdrop-blur-sm bg-card/95 border-2 border-primary/20">
-        <CardHeader className="text-center space-y-2">
+        <CardHeader className="text-center space-y-3">
           <div className="flex justify-center mb-2">
-            <div className="h-16 w-16 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center">
-              <Calendar className="h-8 w-8 text-white" />
+            <div className="h-20 w-20 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center">
+              <Calendar className="h-12 w-12  text-white" />
             </div>
           </div>
-          <CardTitle className="text-4xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent mb-4">
-            Agenda DIF CHIAPAS
+          <CardTitle className="text-4xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+            Agenda <br /> DIF CHIAPAS
           </CardTitle>
-          <CardDescription>
+          <CardDescription className="hidden md:block">
             Accede a tu cuenta para gestionar tus eventos y tareas.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSignIn} className="space-y-4">
+          <form onSubmit={handleSignIn} className="flex flex-col gap-4">
             <div className="space-y-2">
               <Label htmlFor="email-signin">Usuario</Label>
               <div className="relative group">
@@ -121,20 +122,35 @@ export default function Auth() {
                 />
                 <Input
                   id="password-signin"
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   placeholder="********"
                   className="py-6 pl-10"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
                 />
+
+                {showPassword ? (
+                  <Eye
+                    className="absolute right-3 top-3 text-emerald-600 group-focus-within:text-pink-600 transition-colors"
+                    size={25}
+                    onClick={() => setShowPassword(!showPassword)}
+                  />
+                ) : (
+                  <EyeOff
+                    className="absolute right-3 top-3 text-pink-600 group-focus-within:text-pink-600 transition-colors"
+                    size={25}
+                    onClick={() => setShowPassword(!showPassword)}
+                  />
+                )}
               </div>
             </div>
             <Button
               type="submit"
-              className="w-full font-semibold py-6 rounded-lg shadow-lg shadow-pink-600/40 transform transition hover:-translate-y-1 active:scale-95 duration-200"
+              className="w-full font-semibold py-6 rounded-lg shadow-lg shadow-pink-600/40 transform transition hover:-translate-y-1 active:scale-95 duration-200 mt-4"
               disabled={loading}
             >
+              <LogInIcon />
               {loading ? "Cargando..." : "Iniciar Sesión"}
             </Button>
           </form>

@@ -28,27 +28,29 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { ConfirmDialog } from "./ui/confirm-dialog";
 
-const navItems = [
+const baseNavItems = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
   { title: "Calendario", url: "/calendar", icon: Calendar },
   { title: "Buscar", url: "/search", icon: Search },
   { title: "Mi Pérfil", url: "/profile", icon: User },
-  { title: "Usuarios", url: "/users", icon: Users },
 ];
+
+const adminNavItems = [{ title: "Usuarios", url: "/users", icon: Users }];
 
 export function AppSidebar() {
   const { state, isMobile } = useSidebar();
   const navigate = useNavigate();
   const collapsed = state === "collapsed";
-  const currentPath = window.location.pathname;
+  const path = window.location.pathname;
   const { claims, update } = useContext(AuthContext);
   const user = claims?.find((c) => c.key === "user");
   const [isExitOpen, setIsExitOpen] = useState(false);
+  const currentPath = "/" + path.split("/").pop();
 
   const handleLogout = async () => {
     logout();
     update([]);
-    navigate("/auth");
+    navigate("/");
     toast.success("Sesión cerrada exitosamente");
   };
 
@@ -66,8 +68,14 @@ export function AppSidebar() {
     return user?.value.substring(0, 2).toUpperCase();
   };
 
+  const rolClaim = claims?.find((claim) => claim.key === "rol");
+  const userRole = rolClaim?.value.toLowerCase();
+
+  const navItems =
+    userRole === "admin" ? [...baseNavItems, ...adminNavItems] : baseNavItems;
+
   return (
-    <Sidebar>
+    <Sidebar collapsible="icon">
       <div className="p-4 border-b border-border/50 flex items-center justify-between transition-all duration-300">
         {(!collapsed || isMobile) && (
           <h1
@@ -80,7 +88,7 @@ export function AppSidebar() {
         )}
         {!isMobile && (
           <SidebarTrigger>
-            <Menu className="h-10 w-10 transition-transform duration-200 hover:rotate-90 hover:scale-110" />
+            <Menu className="h-12 w-12 transition-transform duration-200 hover:rotate-90 hover:scale-110" />
           </SidebarTrigger>
         )}
       </div>
@@ -95,7 +103,11 @@ export function AppSidebar() {
               {navItems.map((item) => (
                 <SidebarMenuItem
                   key={item.title}
-                  className="px-3 py-2 hover:bg-muted hover:text-foreground transition-all duration-200 hover:scale-105 hover:shadow-md"
+                  className={
+                    !collapsed
+                      ? "px-3 py-2 hover:bg-muted hover:text-foreground transition-all duration-200 hover:scale-105 hover:shadow-md"
+                      : "py-3 hover:bg-muted hover:text-foreground transition-all duration-200 hover:scale-105 hover:shadow-md"
+                  }
                 >
                   <SidebarMenuButton
                     asChild

@@ -25,7 +25,7 @@ const App = () => {
     <AuthContext.Provider value={{ claims, update }}>
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
-          <Toaster position="top-center" />
+          <Toaster position="top-center" richColors />
           <RouterProvider router={router} />
         </TooltipProvider>
       </QueryClientProvider>

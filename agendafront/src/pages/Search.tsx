@@ -135,7 +135,7 @@ export default function Search() {
     if (endDate) {
       const endOfDay = new Date(endDate);
       endOfDay.setHours(23, 59, 59, 999);
-      filtered = filtered.filter((event) => new Date(event.fin) <= endOfDay);
+      filtered = filtered.filter((event) => new Date(event.fecha) <= endOfDay);
     }
 
     setFilteredEvents(filtered);
@@ -329,15 +329,17 @@ export default function Search() {
 
       <Card className="shadow-md">
         <CardHeader>
-          <CardTitle>Resultados</CardTitle>
-          <CardDescription className="flex items-center justify-between">
+          <div className="flex flex-col lg:flex-row lg:items-center gap-4">
             <div className="flex-1">
-              {filteredEvents.length}{" "}
-              {filteredEvents.length === 1
-                ? "evento encontrado"
-                : "eventos encontrados"}
+              <CardTitle>Resultados</CardTitle>
+              <CardDescription>
+                {filteredEvents.length}{" "}
+                {filteredEvents.length === 1
+                  ? "evento encontrado"
+                  : "eventos encontrados"}
+              </CardDescription>
             </div>
-            <div className="flex gap-2 text-right">
+            <div className="flex items-center justify-center gap-3 ">
               <Button
                 size="sm"
                 variant="outline"
@@ -363,7 +365,7 @@ export default function Search() {
                 PDF
               </Button>
             </div>
-          </CardDescription>
+          </div>
         </CardHeader>
         <CardContent>
           {filteredEvents.length === 0 ? (
@@ -379,9 +381,9 @@ export default function Search() {
                 return (
                   <div
                     key={event.id_evento}
-                    className="flex items-center p-4 hover:bg-slate-50 border border-slate-100 rounded-lg transition-colors group"
+                    className="flex flex-col md:flex-row items-center p-3 hover:bg-slate-50 border border-slate-300 rounded-lg transition-colors group"
                   >
-                    <div className="mr-4 text-center min-w-[60px]">
+                    <div className="mr-2 text-center min-w-[60px]">
                       <div className="text-xs text-slate-600 font-bold uppercase">
                         {monthNames[start.getMonth()].substring(0, 3)}
                       </div>
@@ -390,8 +392,8 @@ export default function Search() {
                       </div>
                       <div className="text-sm">{start.getFullYear()}</div>
                     </div>
-                    <div className="flex-1 border-l border-slate-200 pl-4">
-                      <h4 className="font-semibold text-slate-800 text-lg group-hover:text-emerald-500 transition-colors">
+                    <div className="flex-1 md:border-l border-slate-200 md:pl-4">
+                      <h4 className="font-semibold text-slate-800 md:text-lg text-sm group-hover:text-emerald-500 transition-colors">
                         {event.nombre_evento}
                       </h4>
                       <div className="flex flex-wrap gap-4 mt-1 text-sm text-slate-500">
@@ -411,7 +413,7 @@ export default function Search() {
                         </span>
                       </div>
                     </div>
-                    <div className="text-right flex gap-4">
+                    <div className="text-right flex gap-4 mt-4 md:mt-0 ">
                       <Button
                         variant="default"
                         size="icon"
@@ -466,7 +468,7 @@ export default function Search() {
               onClick={handleDeleteEvent}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Eliminar
+              Si, Eliminar
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

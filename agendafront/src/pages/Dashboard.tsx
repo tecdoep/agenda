@@ -99,29 +99,31 @@ export default function Dashboard() {
       className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors cursor-pointer"
     >
       <div
-        className="h-10 w-1 rounded-full"
+        className="h-16 w-1 rounded-full"
         style={{ backgroundColor: event?.color || "#3B82F6" }}
       />
       <div className="flex-1 min-w-0">
-        <p className="font-medium text-sm ">{event?.nombre_evento}</p>
-        <div className="flex items-center text-xs text-slate-500 mt-2 space-x-3">
-          <span className="flex items-center">
+        <p className="font-medium text-sm text-justify">
+          {event?.nombre_evento}
+        </p>
+        <div className="flex flex-wrap sm:items-center text-xs text-slate-500 mt-2 gap-1 sm:gap-1">
+          <div className="flex items-center gap-1">
             <Clock size={12} className="mr-1" />
             {format(new Date(event.fecha), "HH:mm", { locale: es })}
-          </span>
-          <span className="flex items-center">
+          </div>
+          <div className="flex items-center gap-1">
             <MapPin size={12} className="mr-1" /> {event?.lugar}
-          </span>
-          <span className="flex items-center">
+          </div>
+          <div className="flex items-center gap-1">
             <MapPin size={12} className="mr-1" /> {event?.municipio}
-          </span>
+          </div>
         </div>
       </div>
     </div>
   );
 
   return (
-    <div  className="p-6 space-y-6">
+    <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Dashboard</h1>
@@ -137,10 +139,11 @@ export default function Dashboard() {
         <EventListSkeleton />
       ) : (
         <>
-          <div className="grid gap-6 md:grid-cols-4">
+          <div className="grid gap-4 md:grid-cols-3">
+            {/* Cards de estadísticas *
             <Card className="shadow-md border-t-4 border-t-primary">
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
+              <CardHeader>
+                <div className="flex flex-wrap items-center justify-between">
                   <CardTitle className="text-lg">Total de Reuniones</CardTitle>
                   <Calendar className="h-5 w-5 text-primary" />
                 </div>
@@ -149,10 +152,11 @@ export default function Dashboard() {
                 <p className="text-4xl font-bold text-primary">{stats.total}</p>
               </CardContent>
             </Card>
+            */}
 
             <Card className="shadow-md border-t-4 border-t-accent">
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
+              <CardHeader>
+                <div className="flex flex-wrap items-center justify-between">
                   <CardTitle className="text-lg">Reuniones de Hoy</CardTitle>
                   <span className="text-sm text-gray-500">
                     {format(new Date(), "dd MMM", { locale: es })}
@@ -160,15 +164,15 @@ export default function Dashboard() {
                   <Clock className="h-5 w-5 text-accent" />
                 </div>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="flex flex-col gap-4">
                 <p className="text-4xl font-bold text-accent">{stats.recent}</p>
-                <div className="flex gap-2">
+                <div className="flex-1 flex justify-center gap-2 flex-wrap">
                   <Button
                     size="sm"
                     variant="outline"
                     onClick={() => handledOpenDialogReport("Word", "Hoy")}
                   >
-                    <FileText className="h-4 w-4 mr-1" />
+                    <FileText className="h-4 w-4 " />
                     Word
                   </Button>
                   <Button
@@ -176,7 +180,7 @@ export default function Dashboard() {
                     variant="outline"
                     onClick={() => handledOpenDialogReport("Excel", "Hoy")}
                   >
-                    <FileSpreadsheet className="h-4 w-4 mr-1" />
+                    <FileSpreadsheet className="h-4 w-4" />
                     Excel
                   </Button>
                   <Button
@@ -184,7 +188,7 @@ export default function Dashboard() {
                     variant="outline"
                     onClick={() => handledOpenDialogReport("PDF", "Hoy")}
                   >
-                    <FileImage className="h-4 w-4 mr-1" />
+                    <FileImage className="h-4 w-4" />
                     PDF
                   </Button>
                 </div>
@@ -192,8 +196,8 @@ export default function Dashboard() {
             </Card>
 
             <Card className="shadow-md border-t-4 border-t-primary">
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
+              <CardHeader>
+                <div className="flex flex-wrap items-center justify-between">
                   <CardTitle className="text-lg">Reuniones de Mañana</CardTitle>
                   <span className="text-sm text-gray-500">
                     {format(addDays(new Date(), 1), "dd MMM", { locale: es })}
@@ -201,17 +205,17 @@ export default function Dashboard() {
                   <Clock className="h-5 w-5 text-pink-500" />
                 </div>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="flex flex-col gap-4">
                 <p className="text-4xl font-bold text-blue-500">
                   {stats.upcoming}
                 </p>
-                <div className="flex gap-2">
+                <div className="flex-1 flex justify-center gap-2 flex-wrap">
                   <Button
                     size="sm"
                     variant="outline"
                     onClick={() => handledOpenDialogReport("Word", "Mañana")}
                   >
-                    <FileText className="h-4 w-4 mr-1" />
+                    <FileText className="h-4 w-4" />
                     Word
                   </Button>
                   <Button
@@ -219,7 +223,7 @@ export default function Dashboard() {
                     variant="outline"
                     onClick={() => handledOpenDialogReport("Excel", "Mañana")}
                   >
-                    <FileSpreadsheet className="h-4 w-4 mr-1" />
+                    <FileSpreadsheet className="h-4 w-4" />
                     Excel
                   </Button>
                   <Button
@@ -227,7 +231,7 @@ export default function Dashboard() {
                     variant="outline"
                     onClick={() => handledOpenDialogReport("PDF", "Mañana")}
                   >
-                    <FileImage className="h-4 w-4 mr-1" />
+                    <FileImage className="h-4 w-4" />
                     PDF
                   </Button>
                 </div>
@@ -235,8 +239,8 @@ export default function Dashboard() {
             </Card>
 
             <Card className="shadow-md border-t-4 border-t-blue-500">
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
+              <CardHeader>
+                <div className="flex flex-wrap items-center justify-between">
                   <CardTitle className="text-lg">Reuniones en 2 dias</CardTitle>
                   <span className="text-sm text-gray-500">
                     {format(addDays(new Date(), 2), "dd MMM", { locale: es })}
@@ -244,11 +248,11 @@ export default function Dashboard() {
                   <Clock className="h-5 w-5 text-blue-500" />
                 </div>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="flex flex-col gap-4">
                 <p className="text-4xl font-bold text-blue-500">
                   {stats.twodays}
                 </p>
-                <div className="flex gap-2">
+                <div className="flex-1 flex justify-center gap-2 flex-wrap">
                   <Button
                     size="sm"
                     variant="outline"
@@ -256,7 +260,7 @@ export default function Dashboard() {
                       handledOpenDialogReport("Word", "En Dos Días")
                     }
                   >
-                    <FileText className="h-4 w-4 mr-1" />
+                    <FileText className="h-4 w-4" />
                     Word
                   </Button>
                   <Button
@@ -266,7 +270,7 @@ export default function Dashboard() {
                       handledOpenDialogReport("Excel", "En Dos Días")
                     }
                   >
-                    <FileSpreadsheet className="h-4 w-4 mr-1" />
+                    <FileSpreadsheet className="h-4 w-4" />
                     Excel
                   </Button>
                   <Button
@@ -276,7 +280,7 @@ export default function Dashboard() {
                       handledOpenDialogReport("PDF", "En Dos Días")
                     }
                   >
-                    <FileImage className="h-4 w-4 mr-1" />
+                    <FileImage className="h-4 w-4" />
                     PDF
                   </Button>
                 </div>

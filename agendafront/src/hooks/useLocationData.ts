@@ -75,6 +75,15 @@ export const useFuncionarios = () => {
   });
 };
 
+export const useFuncionariosAuth = () => {
+  return useQuery<Funcionario2[]>({
+    queryKey: ["useFuncionariosAuth"],
+    queryFn: async () => (await agendaApi.get(`/Funcionarios/ByUserAuth`)).data,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+  });
+};
+
 export const useTipoVestimenta = () => {
   return useQuery<TipoVestimenta[]>({
     queryKey: ["tipovestimenta"],
@@ -93,6 +102,7 @@ export const useLocationData = (
   const municipios = useMunicipios(selectedEstado);
   const funcionariosGestion = useFuncionariosGestion();
   const funcionarios = useFuncionarios();
+  const funcionariosAuth = useFuncionariosAuth();
   const tipoVestimenta = useTipoVestimenta();
   //const localidadesQuery = useLocalidades(selectedMunicipio);
 
@@ -116,6 +126,11 @@ export const useLocationData = (
     funcionariosLoading: funcionarios.isLoading,
     funcionariosError: funcionarios.error,
 
+    // Funcionarios Auth
+    funcionariosAuth: funcionariosAuth.data || [],
+    funcionariosAuthLoading: funcionariosAuth.isLoading,
+    funcionariosAuthError: funcionariosAuth.error,
+
     // Tipo Vestimenta
     tipoVestimenta: tipoVestimenta.data || [],
     tipoVestimentaLoading: tipoVestimenta.isLoading,
@@ -134,6 +149,7 @@ export const useLocationData = (
     refetchEstados: estados.refetch,
     refetchMunicipios: estados.refetch,
     refetchFuncionariosGestion: funcionariosGestion.refetch,
+    refetchFuncionariosAuth: funcionariosAuth.refetch,
     refetchFuncionarios: funcionarios.refetch,
     refetchTipoVestimenta: tipoVestimenta.refetch,
   };

@@ -33,36 +33,59 @@ interface EventDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   event?: Event | null;
+  date?: Date | null;
   onSuccess: () => void;
 }
 
-const eventSchema = z.object({
-  nombre_evento: z.string().min(1, "El nombre del evento es requerido"),
-  fecha: z.string().min(1, "La fecha es requerida"),
-  fin: z.string().min(1, "La fecha de fin es requerida"),
-  lugar: z.string().min(1, "El lugar es requerido"),
-  nombre_contacto: z.string().min(1, "El nombre del contacto es requerido"),
-  tel_contacto: z.string().length(10, "El teléfono es requerido de 10 digitos"),
-  no_asistentes: z
-    .number()
-    .min(0, "El número de asistentes debe ser mayor o igual a 0"),
-  idEstado: z.number().min(1, "Selecciona un estado"),
-  idMpio: z.number().min(1, "Selecciona un municipio"),
-  idLocalidad: z.number(),
-  funcionario: z.number().min(1, "El funcionario es requerido"),
-  tel_funcionario: z
-    .string()
-    .length(10, "El teléfono del funcionario es requerido de 10 digitos"),
-  tipo_vestimenta: z.number().min(1, "El tipo de vestimenta es requerido"),
-  observaciones: z.string(),
-  fungestion: z.array(z.string()),
-  color: z.string(),
-});
+const eventSchema = z
+  .object({
+    nombre_evento: z.string().min(1, "El nombre del evento es requerido"),
+    fecha: z.string().min(1, "La fecha es requerida"),
+    fin: z.string().min(1, "La fecha es requerida"),
+    lugar: z.string().min(1, "El lugar es requerido"),
+    nombre_contacto: z.string().min(1, "El nombre del contacto es requerido"),
+    tel_contacto: z
+      .string()
+      .length(10, "El teléfono es requerido de 10 digitos"),
+    no_asistentes: z
+      .number()
+      .min(0, "El número de asistentes debe ser mayor o igual a 0"),
+    idEstado: z.number().min(1, "Selecciona un estado"),
+    idMpio: z.number().min(1, "Selecciona un municipio"),
+    idLocalidad: z.number(),
+    funcionario: z.number().min(1, "El funcionario es requerido"),
+    tel_funcionario: z
+      .string()
+      .length(10, "El teléfono del funcionario es requerido de 10 digitos"),
+    tipo_vestimenta: z.number().min(1, "El tipo de vestimenta es requerido"),
+    observaciones: z.string(),
+    fungestion: z.array(z.string()),
+    color: z.string(),
+  })
+  .refine(
+    (data) => {
+      if (data.fecha && data.fin) {
+        return new Date(data.fin) >= new Date(data.fecha);
+      }
+      return true;
+    },
+    {
+      message: "La fecha de fin debe ser posterior a la fecha de inicio",
+      path: ["fin"],
+    }
+  );
 
 type EventFormData = z.infer<typeof eventSchema>;
 
 const formatDateTimeLocal = (date: Date): string => {
-  return date.toISOString().slice(0, 16);
+  //return date.toISOString().slice(0, 16);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  const hours = String(date.getHours()).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+
+  return `${year}-${month}-${day}T${hours}:${minutes}`;
 };
 
 const eventColors = [
@@ -77,16 +100,19 @@ export function EventDialogImproved({
   open,
   onOpenChange,
   event,
+  date,
   onSuccess,
 }: EventDialogProps) {
   const [loading, setLoading] = useState(false);
   const [errorServer, setErrorServer] = useState<string | null>(null);
+  const finDate = new Date(date || new Date());
+  finDate.setMinutes(finDate.getMinutes() + 30);
 
   const {
     estados,
     municipios,
     funcionariosGestion,
-    funcionarios,
+    funcionariosAuth,
     tipoVestimenta,
   } = useLocationData(Number(event?.idEstado) || 7);
 
@@ -98,6 +124,7 @@ export function EventDialogImproved({
     reset,
   } = useForm<EventFormData>({
     resolver: zodResolver(eventSchema),
+    mode: "onChange",
     defaultValues: {
       nombre_evento: "",
       fecha: formatDateTimeLocal(new Date()),
@@ -122,8 +149,8 @@ export function EventDialogImproved({
     if (open) {
       const formValues = {
         nombre_evento: event?.nombre_evento || "",
-        fecha: event?.fecha || formatDateTimeLocal(new Date()),
-        fin: event?.fin || formatDateTimeLocal(new Date()),
+        fecha: event?.fecha || formatDateTimeLocal(date || new Date()),
+        fin: event?.fin || formatDateTimeLocal(finDate),
         lugar: event?.lugar || "",
         nombre_contacto: event?.nombre_contacto || "",
         tel_contacto: event?.tel_contacto || "",
@@ -140,7 +167,7 @@ export function EventDialogImproved({
       };
       reset(formValues);
     }
-  }, [event, open, reset]);
+  }, [date, event, open, reset]);
 
   const onSubmit = async (data: EventFormData) => {
     setLoading(true);
@@ -176,7 +203,7 @@ export function EventDialogImproved({
             <Calendar className="h-5 w-5 text-primary" />
             {event ? "Editar Evento" : "Nuevo Evento"}
           </DialogTitle>
-          <DialogDescription className="text-base">
+          <DialogDescription className="text-base hidden md:block">
             {event
               ? "Modifica los detalles del evento"
               : "Completa la información del evento "}
@@ -193,31 +220,31 @@ export function EventDialogImproved({
           )}
 
           <Tabs defaultValue="basic" className="w-full">
-            <TabsList className="grid w-full grid-cols-4 h-12">
+            <TabsList className="grid w-full grid-cols-3 h-12 bg-slate-300">
               <TabsTrigger
                 value="basic"
                 className="flex items-center gap-2 text-xs sm:text-sm h-10"
               >
                 <Calendar className="h-4 w-4" />
-                <span>Básico</span>
+                <span className="truncate">Datos Generales</span>
               </TabsTrigger>
               <TabsTrigger
                 value="contact"
                 className="flex items-center gap-2 text-xs sm:text-sm h-10"
               >
                 <Users className="h-4 w-4" />
-                <span>Contacto</span>
+                <span className="truncate">Contacto</span>
               </TabsTrigger>
               <TabsTrigger
                 value="advanced"
                 className="flex items-center gap-2 text-xs sm:text-sm h-10"
               >
                 <Settings className="h-4 w-4" />
-                <span>Avanzado</span>
+                <span className="truncate">Observaciones y Vinculación</span>
               </TabsTrigger>
             </TabsList>
 
-            <div className="max-h-[50vh] overflow-y-auto px-1 mt-2">
+            <div className="max-h-[60vh] overflow-y-auto px-1 mt-2">
               {/* Pestaña Básico */}
               <TabsContent value="basic" className="space-y-3 mt-0">
                 <div className="grid gap-3">
@@ -359,7 +386,7 @@ export function EventDialogImproved({
                     </div>
                   </div>
 
-                  <div className="grid gap-6 md:grid-cols-2">
+                  <div className="grid gap-6 md:grid-cols-2 mb-2">
                     <div className="space-y-3">
                       <Label
                         htmlFor="no_asistentes"
@@ -398,12 +425,16 @@ export function EventDialogImproved({
                                 onClick={() => field.onChange(color.value)}
                                 className={`h-9 w-9 rounded-full border-2 transition-all hover:scale-110 ${
                                   field.value === color.value
-                                    ? "border-foreground scale-110 shadow-lg ring-2 ring-offset-2 ring-primary/20"
+                                    ? "scale-110 border-black ring-2 ring-offset-2 ring-black"
                                     : "border-muted-foreground/30 hover:border-muted-foreground/60"
                                 }`}
                                 style={{ backgroundColor: color.value }}
                                 title={color.name}
-                              />
+                              >
+                                {field.value === color.value && (
+                                  <span className="text-white">✓</span>
+                                )}
+                              </button>
                             ))}
                           </div>
                         )}
@@ -420,7 +451,7 @@ export function EventDialogImproved({
                     name="tipo_vestimenta"
                     control={control}
                     render={({ field }) => (
-                      <div className=" flex flex-row gap-4 items-center justify-center pb-3 ">
+                      <div className="grid md:grid-cols-5 grid-cols-2 gap-6 items-center justify-center pb-3 px-8 ">
                         {tipoVestimenta.map((vestimenta) => (
                           <button
                             key={vestimenta.id_vestimenta}
@@ -496,7 +527,7 @@ export function EventDialogImproved({
                       render={({ field }) => (
                         <Combobox
                           className="h-10"
-                          items={funcionarios.map((f) => ({
+                          items={funcionariosAuth.map((f) => ({
                             value: f.id_funcionario.toString(),
                             label: f.nombre_funcionario,
                           }))}

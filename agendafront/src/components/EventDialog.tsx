@@ -25,6 +25,7 @@ interface EventDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   event?: Event | null;
+  date?: Date | null;
   onSuccess: () => void;
 }
 
@@ -75,8 +76,9 @@ export function EventDialog({
   open,
   onOpenChange,
   event,
+  date,
   onSuccess,
-}: EventDialogProps) {  
+}: EventDialogProps) {
   const [loading, setLoading] = useState(false);
   const [errorServer, setErrorServer] = useState("");
   const {
@@ -98,8 +100,9 @@ export function EventDialog({
     resolver: zodResolver(eventSchema),
     defaultValues: {
       nombre_evento: event?.nombre_evento || "",
-      fecha: event?.fecha || formatDateTimeLocal(new Date()),
-      fin: event?.fin || formatDateTimeLocal(new Date()),
+      fecha:
+        event?.fecha || date?.toISOString() || formatDateTimeLocal(new Date()),
+      fin: event?.fin || date?.toISOString() || formatDateTimeLocal(new Date()),
       lugar: event?.lugar || "",
       nombre_contacto: event?.nombre_contacto || "",
       tel_contacto: event?.tel_contacto || "",
@@ -120,8 +123,12 @@ export function EventDialog({
     if (open) {
       const formValues = {
         nombre_evento: event?.nombre_evento || "",
-        fecha: event?.fecha || formatDateTimeLocal(new Date()),
-        fin: event?.fin || formatDateTimeLocal(new Date()),
+        fecha:
+          event?.fecha ||
+          date?.toISOString() ||
+          formatDateTimeLocal(new Date()),
+        fin:
+          event?.fin || date?.toISOString() || formatDateTimeLocal(new Date()),
         lugar: event?.lugar || "",
         nombre_contacto: event?.nombre_contacto || "",
         tel_contacto: event?.tel_contacto || "",
@@ -138,7 +145,7 @@ export function EventDialog({
       };
       reset(formValues);
     }
-  }, [event, open, reset]);
+  }, [date, event, open, reset]);
 
   const onSubmit = async (data: EventFormData) => {
     setLoading(true);

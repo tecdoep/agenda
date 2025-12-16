@@ -36,9 +36,9 @@ const Layout: FC = () => {
         <AppSidebar />
         <div className="flex-1 flex flex-col overflow-hidden">
           <MobileHeader />
-          <main className="flex-1 overflow-auto relative">
+          <main className="flex-1 overflow-auto relative bg-[rgb(248,250,252)]/30">
             <PageTransition key={location.pathname}>
-              <div className="min-h-full">
+              <div className="min-h-full ">
                 <Outlet />
               </div>
             </PageTransition>

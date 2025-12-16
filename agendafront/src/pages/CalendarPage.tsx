@@ -52,18 +52,19 @@ export default function CalendarPage() {
   const [reporType, setReportType] = useState<FormatoReporte>("Word");
   const [dia, setDia] = useState<Dia>("Hoy");
 
-  const calendarEvents = eventos.data?.map((event) => ({
-    id: event.id_evento,
-    title: event.nombre_evento,
-    start: event.fecha,
-    end: event.fin,
-    backgroundColor: event.color || "#3B82F6",
-    borderColor: event.color || "#3B82F6",
-    extendedProps: {
-      lugar: event.lugar,
-      funcionario: event.funcionario,
-    },
-  }));
+  const calendarEvents =
+    eventos.data?.map((event) => ({
+      id: event.id_evento?.toString() || "",
+      title: event.nombre_evento,
+      start: event.fecha,
+      end: event.fin,
+      backgroundColor: event.color || "#3B82F6",
+      borderColor: event.color || "#3B82F6",
+      extendedProps: {
+        lugar: event.lugar,
+        funcionario: event.funcionario,
+      },
+    })) || [];
 
   const handleDeleteEvent = async () => {
     if (!eventToDelete) return;
@@ -73,10 +74,12 @@ export default function CalendarPage() {
     setEventToDelete(null);
   };
 
+  /*
   const confirmDelete = (eventId: string) => {
     setEventToDelete(eventId);
     setIsDeleteDialogOpen(true);
   };
+  */
 
   const handleEditEvent = (eventId: string) => {
     const event = eventos.data?.find((e) => e.id_evento === +eventId);
@@ -88,6 +91,7 @@ export default function CalendarPage() {
 
   const handleNewEvent = (date?: Date) => {
     setSelectedEvent(null);
+    console.log(date);
     setSelectedDate(date || null);
     setIsDialogOpen(true);
   };
@@ -110,85 +114,100 @@ export default function CalendarPage() {
 
   return (
     <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Calendario</h1>
-          <p className="text-muted-foreground">Gestiona tus eventos</p>
+      <div className="flex flex-col md:flex-row lg:items-center gap-4">
+        <div className="flex-1">
+          <div className="flex  flex-row lg:items-center gap-4">
+            <div className="flex-1">
+              <h1 className="text-3xl font-bold">Calendario</h1>
+              <p className="text-muted-foreground">Gestiona tus eventos</p>
+            </div>
+            <div className="flex items-center md:mr-6">
+              <Button
+                onClick={() => handleNewEvent()}
+                className="shadow-md py-5 ml-6"
+              >
+                <Plus className="h-5 w-5" />
+                Nuevo Evento
+              </Button>
+            </div>
+          </div>
         </div>
-        <div className="flex gap-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="lg">
-                <Download className="h-5 w-5 mr-2" />
-                Mes
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => openModalReport("Mes", "Word")}>
-                Word
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => openModalReport("Mes", "Excel")}>
-                Excel
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => openModalReport("Mes", "PDF")}>
-                PDF
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+        <div className="flex-2 items-center gap-3">
+          <div className="flex justify-center gap-4">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild className="p-2 md:p-4">
+                <Button variant="outline" size="lg">
+                  <Download className="h-5 w-5" />
+                  Mes
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  onClick={() => openModalReport("Mes", "Word")}
+                >
+                  Word
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => openModalReport("Mes", "Excel")}
+                >
+                  Excel
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => openModalReport("Mes", "PDF")}>
+                  PDF
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="lg">
-                <Download className="h-5 w-5 mr-2" />
-                Semana
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                onClick={() => openModalReport("Semana", "Word")}
-              >
-                Word
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => openModalReport("Semana", "Excel")}
-              >
-                Excel
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => openModalReport("Semana", "PDF")}
-              >
-                PDF
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild className="p-2 md:p-4">
+                <Button variant="outline" size="lg">
+                  <Download className="h-5 w-5" />
+                  Semana
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  onClick={() => openModalReport("Semana", "Word")}
+                >
+                  Word
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => openModalReport("Semana", "Excel")}
+                >
+                  Excel
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => openModalReport("Semana", "PDF")}
+                >
+                  PDF
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="lg">
-                <Download className="h-5 w-5 mr-2" />
-                Día
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => openModalReport("Hoy", "Word")}>
-                Word
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => openModalReport("Hoy", "Excel")}>
-                Excel
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => openModalReport("Hoy", "PDF")}>
-                PDF
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          <Button
-            onClick={() => handleNewEvent()}
-            className="shadow-md py-5 ml-6"
-          >
-            <Plus className="h-5 w-5" />
-            Nuevo Evento
-          </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild className="p-2 md:p-4">
+                <Button variant="outline" size="lg">
+                  <Download className="h-5 w-5" />
+                  Día
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  onClick={() => openModalReport("Hoy", "Word")}
+                >
+                  Word
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => openModalReport("Hoy", "Excel")}
+                >
+                  Excel
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => openModalReport("Hoy", "PDF")}>
+                  PDF
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
       </div>
 
@@ -244,6 +263,7 @@ export default function CalendarPage() {
           }
         }}
         event={selectedEvent}
+        date={selectedDate}
         onSuccess={eventos.refetch}
       />
 
@@ -270,6 +290,7 @@ export default function CalendarPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
       <DialogReport
         open={isReportDialogOpen}
         formato={reporType}
