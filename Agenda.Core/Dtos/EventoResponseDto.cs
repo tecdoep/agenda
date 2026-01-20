@@ -1,0 +1,58 @@
+﻿namespace Agenda.Core.Dtos;
+
+/// <summary>
+/// DTO para devolver información completa del evento
+/// </summary>
+public class EventoResponseDto
+{
+    public int IdEvento { get; set; }
+    public string NombreEvento { get; set; } = string.Empty;
+    public DateTime Fecha { get; set; }
+    public DateTime Fin { get; set; }
+    public string Lugar { get; set; } = string.Empty;
+    public string? NombreContacto { get; set; }
+    public string? TelContacto { get; set; }
+    public int NoAsistentes { get; set; }
+    
+    // ✅ Información de relaciones (JOINs)
+    public int IdEstado { get; set; }
+    public string NombreEstado { get; set; } = string.Empty;
+    
+    public int IdMunicipio { get; set; }
+    public string NombreMunicipio { get; set; } = string.Empty;
+    
+    public int IdLocalidad { get; set; }
+    public string NombreLocalidad { get; set; } = string.Empty;
+
+    public int IdEstatus { get; set; }
+    public string Estatus { get; set; } = string.Empty;
+
+    public int IdFuncionario { get; set; }
+    public string NombreFuncionario { get; set; } = string.Empty;
+    public string? TelFuncionario { get; set; }
+    
+    public int? IdTipoVestimenta { get; set; }
+    public string NombreVestimenta { get; set; } = string.Empty;
+    
+    public string? Observaciones { get; set; }
+    public string? Acuerdos { get; set; }
+    
+    // ✅ Propiedades calculadas/UI
+    public string Color { get; set; } = string.Empty;
+    public int? Dia { get; set; }
+    public string? TipoEvento { get; set; }
+    public int? CompatidoId { get; set; }
+    public string? CompartidoNombre { get; set; }
+
+    // ✅ Funcionarios de gestión
+    public List<FuncionarioGestionDto> FuncionariosGestion { get; set; } = [];
+    public string Instruccion { get; set; }= string.Empty;
+}
+
+public class FuncionarioGestionDto
+{
+    public int IdFuncionario { get; set; }
+    public string NombreFuncionario { get; set; } = string.Empty;
+    public string Cargo { get; set; } = string.Empty;
+    public int? AgendaId { get; set; }
+}
