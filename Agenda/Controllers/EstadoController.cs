@@ -1,4 +1,4 @@
-﻿using Agenda.Interfaces.Repository;
+﻿using Agenda.Core.Interfaces.Repository;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;

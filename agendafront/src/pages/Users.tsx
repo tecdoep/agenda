@@ -19,7 +19,14 @@ import { UserDialog } from "@/components/UserDialog";
 import { useQuery } from "@tanstack/react-query";
 import { Building, Edit, Plus, Search, Shield, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 
+interface Funcionario {
+  idFuncionario: number;
+  nombreFuncionario: string;
+  cargo: string;
+  telFuncionario: string;
+}
 interface User {
   id: number;
   nombreUsuario: string;
@@ -27,8 +34,7 @@ interface User {
   password?: string;
   confirmPassword?: string;
   fechaAlta?: Date;
-  funcionarios: string[];
-  funcionariosNombres: string[];
+  funcionarios: Funcionario[];
   email: string;
   activo: boolean;
   rol: string;
@@ -62,11 +68,11 @@ export default function Users() {
           user.nombreUsuario?.toLowerCase().includes(searchLower) ||
           user.login.toLowerCase().includes(searchLower) ||
           user.rol?.toLowerCase().includes(searchLower) ||
-          user.funcionariosNombres?.some((funcionario) =>
-            funcionario.toLowerCase().includes(searchLower)
+          user.funcionarios?.some((funcionario) =>
+            funcionario.nombreFuncionario.toLowerCase().includes(searchLower)
           ) ||
           (user.activo ? "Activo" : "Inactivo").includes(searchLower) ||
-          user.email?.toLowerCase().includes(searchLower)        
+          user.email?.toLowerCase().includes(searchLower)
       );
     }
     setFilteredUsers(filtered);
@@ -90,6 +96,14 @@ export default function Users() {
   };
   const handleDeleteUser = async () => {
     if (!userToDelete) return;
+    const response = await agendaApi.delete(`/User/${userToDelete}`);
+    if (!response.data.success) {
+      toast.error(
+        "Ocurrio un error al eliminar el usuario: " + response.data.error
+      );
+      return;
+    }
+    refetch();
     setIsDeleteDialogOpen(false);
     setUserToDelete(null);
   };

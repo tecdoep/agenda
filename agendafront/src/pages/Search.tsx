@@ -1,4 +1,4 @@
-import { type Event } from "@/types/EventoModel";
+import { TIPOEVENTO, type Event } from "@/types/EventoModel";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -20,11 +20,13 @@ import {
   FileSpreadsheet,
   FileText,
   MapPin,
+  RefreshCcw,
   Search as SearchIcon,
   Trash,
 } from "lucide-react";
 
 import { agendaApi } from "@/api/agenda.api";
+import { EstatusChangeDialog } from "@/components/EstatusChangeDialog";
 import { EventDialogImproved } from "@/components/EventDialogImproved";
 import {
   AlertDialog,
@@ -37,6 +39,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Calendar } from "@/components/ui/calendar";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Combobox } from "@/components/ui/combobox";
 import {
   DialogReport,
@@ -81,14 +84,19 @@ export default function Search() {
   );
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isBulkStatusDialogOpen, setIsBulkStatusDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [eventToDelete, setEventToDelete] = useState<string | null>(null);
+  const [selectedEvents, setSelectedEvents] = useState<Set<number>>(new Set());
+  const [selectedEventForStatus, setSelectedEventForStatus] =
+    useState<Event | null>(null);
+  const [isStatusDialogOpen, setIsStatusDialogOpen] = useState(false);
 
   const [isReportDialogOpen, setIsReportDialogOpen] = useState(false);
   const [reporType, setReportType] = useState<FormatoReporte>("Word");
   const [dia, setDia] = useState<Dia>("Hoy");
 
-  const eventos = useQuery<Event[]>({
+  const { data: eventos, refetch } = useQuery<Event[]>({
     queryKey: ["eventos"],
     queryFn: async () => {
       const response = await agendaApi.get("/Eventos");
@@ -98,17 +106,17 @@ export default function Search() {
   //setEvents(eventos.data || []);
 
   useEffect(() => {
-    let filtered = [...(eventos.data || [])];
+    let filtered = [...(eventos || [])];
 
     // Filtrar por texto
     if (searchText.trim()) {
       const searchLower = searchText.toLowerCase();
       filtered = filtered.filter(
         (event) =>
-          event.nombre_evento.toLowerCase().includes(searchLower) ||
+          event.nombreEvento.toLowerCase().includes(searchLower) ||
           event.lugar?.toLowerCase().includes(searchLower) ||
           event.fecha?.toLowerCase().includes(searchLower) ||
-          event.nombre_contacto?.toLowerCase().includes(searchLower) ||
+          event.nombreContacto?.toLowerCase().includes(searchLower) ||
           event.observaciones?.toLowerCase().includes(searchLower)
       );
     }
@@ -121,9 +129,17 @@ export default function Search() {
     }
 
     // Filtrar por municipios
+
     if (selectedMunicipios.length > 0) {
       filtered = filtered.filter((event) =>
-        selectedMunicipios.includes(event.idMpio?.toString() || "")
+        selectedMunicipios.includes(event.idMunicipio?.toString())
+      );
+    }
+
+    // Filtrar por funcionarios
+    if (selectedFuncionarios.length > 0) {
+      filtered = filtered.filter((event) =>
+        selectedFuncionarios.includes(event.idFuncionario?.toString() || "")
       );
     }
 
@@ -139,13 +155,15 @@ export default function Search() {
     }
 
     setFilteredEvents(filtered);
+    setSelectedEvents(new Set());
   }, [
     searchText,
     startDate,
     endDate,
     selectedMunicipios,
     selectedEstado,
-    eventos.data,
+    selectedFuncionarios,
+    eventos,
   ]);
 
   const handleDeleteEvent = async () => {
@@ -171,12 +189,56 @@ export default function Search() {
     setEndDate(undefined);
     setSelectedMunicipios([]);
     setSelectedEstado("7");
+    setSelectedFuncionarios([]);
+    setSelectedEvents(new Set());
   };
 
   const handledOpenDialogReport = (tipo: FormatoReporte, dia: Dia) => {
     setReportType(tipo);
     setDia(dia);
     setIsReportDialogOpen(true);
+  };
+
+  const handleSelectEvent = (eventId: number, checked: boolean) => {
+    const newSelected = new Set(selectedEvents);
+    if (checked) {
+      newSelected.add(eventId);
+    } else {
+      newSelected.delete(eventId);
+    }
+    setSelectedEvents(newSelected);
+  };
+
+  const getAreAllSelectedInSection = (events: Event[]) => {
+    if (events.length === 0) return false;
+    return events.every((e) => selectedEvents.has(e.idEvento!));
+  };
+
+  const handleSelectAllInSection = (events: Event[], checked: boolean) => {
+    const newSelected = new Set(selectedEvents);
+    if (checked) {
+      events.forEach((e) => newSelected.add(e.idEvento!));
+    } else {
+      events.forEach((e) => newSelected.delete(e.idEvento!));
+    }
+    setSelectedEvents(newSelected);
+  };
+
+  const handleOpenStatusDialog = (event: Event) => {
+    setSelectedEventForStatus(event);
+    setIsStatusDialogOpen(true);
+  };
+  const getStatusColor = (status: number) => {
+    switch (status) {
+      case 1:
+        return "bg-yellow-500";
+      case 2:
+        return "bg-blue-500";
+      case 3:
+        return "bg-green-500";
+      default:
+        return "bg-gray-500";
+    }
   };
 
   return (
@@ -186,6 +248,7 @@ export default function Search() {
         <p className="text-muted-foreground">
           Encuentra eventos por texto o rango de fechas
         </p>
+        {eventos?.length}
       </div>
 
       <Card className="shadow-md">
@@ -308,8 +371,8 @@ export default function Search() {
               <MultiSelectCombobox
                 className="h-10"
                 options={funcionarios.map((f) => ({
-                  value: f.id_funcionario.toString(),
-                  label: f.nombre_funcionario || "",
+                  value: f.idFuncionario.toString(),
+                  label: f.nombreFuncionario || "",
                 }))}
                 placeholder="Buscar y seleccionar funcionarios..."
                 searchPlaceholder="Escribir para buscar..."
@@ -329,7 +392,7 @@ export default function Search() {
 
       <Card className="shadow-md">
         <CardHeader>
-          <div className="flex flex-col lg:flex-row lg:items-center gap-4">
+          <div className="flex flex-col lg:flex-row lg:items-center gap-3">
             <div className="flex-1">
               <CardTitle>Resultados</CardTitle>
               <CardDescription>
@@ -374,68 +437,139 @@ export default function Search() {
               <p>No se encontraron eventos con los filtros seleccionados</p>
             </div>
           ) : (
-            <div className="space-y-3">
-              {filteredEvents.map((event) => {
-                const start = new Date(event.fecha);
-                const end = new Date(event.fin);
-                return (
-                  <div
-                    key={event.id_evento}
-                    className="flex flex-col md:flex-row items-center p-3 hover:bg-slate-50 border border-slate-300 rounded-lg transition-colors group"
+            <>
+              <div className="flex items-center justify-between pb-2 border-b mb-5">
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    id="select-all-events"
+                    className="shrink-0 h-5 w-5"
+                    checked={getAreAllSelectedInSection(filteredEvents)}
+                    onCheckedChange={(checked) =>
+                      handleSelectAllInSection(
+                        filteredEvents,
+                        checked as boolean
+                      )
+                    }
+                  />
+                  <label
+                    htmlFor="select-all-events"
+                    className="text-xs font-medium cursor-pointer text-muted-foreground"
                   >
-                    <div className="mr-2 text-center min-w-[60px]">
-                      <div className="text-xs text-slate-600 font-bold uppercase">
-                        {monthNames[start.getMonth()].substring(0, 3)}
+                    Marcar Todos
+                  </label>
+                </div>
+                {filteredEvents.some((e) =>
+                  selectedEvents.has(e.idEvento!)
+                ) && (
+                  <Button
+                    onClick={() => setIsBulkStatusDialogOpen(true)}
+                    variant="outline"
+                    size="sm"
+                    className="h-7 text-xs"
+                  >
+                    <RefreshCcw className="h-3 w-3 mr-1" />
+                    Cambiar Estatus
+                  </Button>
+                )}
+              </div>
+              <div className="space-y-3">
+                {filteredEvents.map((event) => {
+                  const start = new Date(event.fecha);
+                  const end = new Date(event.fin);
+                  return (
+                    <div
+                      key={event.idEvento}
+                      className="flex flex-col md:flex-row items-center p-3 hover:bg-slate-50 border border-slate-300 rounded-lg transition-colors group "
+                    >
+                      {event.tipoEvento !== TIPOEVENTO.compartido && (
+                        <Checkbox
+                          checked={selectedEvents.has(event.idEvento!)}
+                          onCheckedChange={(checked) =>
+                            handleSelectEvent(
+                              event.idEvento!,
+                              checked as boolean
+                            )
+                          }
+                          className="shrink-0 h-5 w-5 "
+                        />
+                      )}
+                      <div className="mr-2 text-center min-w-[60px]">
+                        <div className="text-xs text-slate-600 font-bold uppercase">
+                          {monthNames[start.getMonth()].substring(0, 3)}
+                        </div>
+                        <div className="text-xl font-bold text-pink-600">
+                          {start.getDate()}
+                        </div>
+                        <div className="text-sm">{start.getFullYear()}</div>
                       </div>
-                      <div className="text-xl font-bold text-pink-600">
-                        {start.getDate()}
+                      <div className="flex-1 md:border-l border-slate-200 md:pl-4">
+                        <h4 className="font-semibold text-slate-800 md:text-lg text-sm group-hover:text-emerald-500 transition-colors">
+                          {event.nombreEvento}
+                        </h4>
+                        <div className="flex flex-wrap gap-4 mt-1 text-sm text-slate-500">
+                          <span className="flex items-center">
+                            <Clock size={14} className="mr-1" />{" "}
+                            {start.getHours()}:
+                            {start.getMinutes().toString().padStart(2, "0")} -{" "}
+                            {end.getHours()}:
+                            {end.getMinutes().toString().padStart(2, "0")}
+                          </span>
+                          <span className="flex items-center">
+                            <MapPin size={14} className="mr-1" /> {event.lugar}
+                          </span>
+                          <span className="flex items-center">
+                            <MapPin size={14} className="mr-1" />
+                            {event.nombreMunicipio}
+                          </span>
+                        </div>
+                        <div className="mt-2 pt-2 border-t border-slate-100 flex justify-start items-center">
+                          <span
+                            className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium text-white ${getStatusColor(
+                              event.idEstatus
+                            )}`}
+                          >
+                            {event.estatus}
+                          </span>
+                          <span className="text-xs text-slate-400 ml-3">
+                            ID: #{event.idEvento!.toString().padStart(4, "0")}
+                          </span>
+                        </div>
                       </div>
-                      <div className="text-sm">{start.getFullYear()}</div>
-                    </div>
-                    <div className="flex-1 md:border-l border-slate-200 md:pl-4">
-                      <h4 className="font-semibold text-slate-800 md:text-lg text-sm group-hover:text-emerald-500 transition-colors">
-                        {event.nombre_evento}
-                      </h4>
-                      <div className="flex flex-wrap gap-4 mt-1 text-sm text-slate-500">
-                        <span className="flex items-center">
-                          <Clock size={14} className="mr-1" />{" "}
-                          {start.getHours()}:
-                          {start.getMinutes().toString().padStart(2, "0")} -{" "}
-                          {end.getHours()}:
-                          {end.getMinutes().toString().padStart(2, "0")}
-                        </span>
-                        <span className="flex items-center">
-                          <MapPin size={14} className="mr-1" /> {event.lugar}
-                        </span>
-                        <span className="flex items-center">
-                          <MapPin size={14} className="mr-1" />
-                          {event.municipio}
-                        </span>
+                      <div className="text-right flex gap-4 mt-4 md:mt-0 ">
+                        <Button
+                          variant="default"
+                          size="icon"
+                          onClick={() => handleEditEvent(event)}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          size="icon"
+                          className="hover:bg-destructive/10 hover:text-destructive"
+                          onClick={() =>
+                            confirmDelete(event.idEvento?.toString() || "")
+                          }
+                        >
+                          <Trash className="h-4 w-4" />
+                        </Button>
+                        {event.tipoEvento !== TIPOEVENTO.compartido && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="shrink-0"
+                            onClick={() => handleOpenStatusDialog(event)}
+                            title="Cambiar estatus"
+                          >
+                            <RefreshCcw className="h-4 w-4" />
+                          </Button>
+                        )}
                       </div>
                     </div>
-                    <div className="text-right flex gap-4 mt-4 md:mt-0 ">
-                      <Button
-                        variant="default"
-                        size="icon"
-                        onClick={() => handleEditEvent(event)}
-                      >
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="destructive"
-                        size="icon"
-                        className="hover:bg-destructive/10 hover:text-destructive"
-                        onClick={() =>
-                          confirmDelete(event.id_evento?.toString() || "")
-                        }
-                      >
-                        <Trash className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            </>
           )}
         </CardContent>
       </Card>
@@ -488,6 +622,32 @@ export default function Search() {
         confirmText="Descargar"
         cancelText="Cancelar"
         variant="default"
+      />
+      <EstatusChangeDialog
+        open={isStatusDialogOpen}
+        onOpenChange={setIsStatusDialogOpen}
+        selectedEvents={[selectedEventForStatus?.idEvento || 0]}
+        currentStatus={selectedEventForStatus?.idEstatus || 0}
+        eventTitle={selectedEventForStatus?.nombreEvento || ""}
+        onStatusChange={() => {
+          setIsStatusDialogOpen(false);
+          refetch();
+        }}
+      />
+
+      <EstatusChangeDialog
+        open={isBulkStatusDialogOpen}
+        onOpenChange={setIsBulkStatusDialogOpen}
+        currentStatus={selectedEventForStatus?.idEstatus || 0}
+        selectedEvents={Array.from(selectedEvents).map((id) => id)}
+        eventTitle={`${selectedEvents.size} evento${
+          selectedEvents.size !== 1 ? "s" : ""
+        } seleccionado${selectedEvents.size !== 1 ? "s" : ""}`}
+        onStatusChange={() => {
+          setIsBulkStatusDialogOpen(false);
+          setSelectedEvents(new Set());
+          refetch();
+        }}
       />
     </div>
   );

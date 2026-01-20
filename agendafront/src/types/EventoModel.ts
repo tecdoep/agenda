@@ -1,21 +1,38 @@
-export interface Event {
-  id_evento?: number;
-  nombre_evento: string;
+const TIPOEVENTO = {
+  propietario: "propietario",
+  compartido: "compartido",
+} as const;
+
+type TIPOEVENTO = (typeof TIPOEVENTO)[keyof typeof TIPOEVENTO];
+
+interface Event {
+  idEvento?: number;
+  nombreEvento: string;
   fecha: string;
   fin: string;
   lugar: string;
-  nombre_contacto: string;
-  tel_contacto: string;
-  no_asistentes: number;
+  nombreContacto: string;
+  telContacto: string;
+  noAsistentes: number;
   idEstado: number;
-  idMpio: number;
+  nombreEstado: string;
+  idMunicipio: number;
+  nombreMunicipio: string;
   idLocalidad: number;
-  funcionario: number;
-  tel_funcionario: string;
-  tipo_vestimenta: number;
+  idFuncionario: number;
+  nombreFuncionario: string;
+  telFuncionario: string;
+  idTipoVestimenta: number;
+  nombreVestimenta: string;
   observaciones: string;
-  fungestion?: string[];
+  instruccion: string;
+  funcionariosGestion?: string[];
   color?: string;
   dia?: number;
-  municipio?: string;
+  idEstatus: number;
+  estatus: string;
+  tipoEvento: TIPOEVENTO;
 }
+
+export { TIPOEVENTO };
+export type { Event };

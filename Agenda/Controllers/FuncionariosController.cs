@@ -1,4 +1,5 @@
-﻿using Agenda.Interfaces.Repository;
+﻿using Agenda.Core.Interfaces.Repository;
+using Agenda.Core.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
@@ -20,17 +21,17 @@ public class FuncionariosController(IDbRepositoryManager repositoryManager, ILog
     public async Task<IActionResult> Index()
     {
         var idUserAuth = User.FindFirst("id")?.Value ?? "0";
-        var list = await _repositoryManager.FuncionarioRepository.GetAll();
-        return Ok(list);
+        var funcionarios = await _repositoryManager.FuncionarioRepository.GetAll();
+        return Ok(funcionarios.ToSimpleDtoList());
     }
+
     [HttpGet("ByUserAuth")]
     [OutputCache(Tags = [_cacheTag])]
-
     public async Task<IActionResult> GetByUserAuth()
     {
         var idUserAuth = User.FindFirst("id")?.Value ?? "0";
-        var list = await _repositoryManager.FuncionarioRepository.GetByUserId(int.Parse(idUserAuth));
-        return Ok(list);
+        var funcionarios = await _repositoryManager.FuncionarioRepository.GetByUserId(int.Parse(idUserAuth));
+        return Ok(funcionarios.ToSimpleDtoList());
     }
 
 }

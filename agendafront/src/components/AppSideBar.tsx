@@ -50,7 +50,7 @@ export function AppSidebar() {
   const handleLogout = async () => {
     logout();
     update([]);
-    navigate("/");
+    navigate("/agenda/");
     toast.success("Sesión cerrada exitosamente");
   };
 

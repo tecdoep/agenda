@@ -6,7 +6,7 @@ export function EventListSkeleton() {
     <>
       {/* Cards de estadísticas skeleton */}
       <div className="grid gap-6 md:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
+        {Array.from({ length: 3 }).map((_, i) => (
           <Card key={i} className="shadow-md">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
@@ -27,7 +27,7 @@ export function EventListSkeleton() {
       </div>
 
       {/* Cards de listado de eventos skeleton */}
-      <div className="grid gap-6 md:grid-cols-3">
+      <div className="grid gap-6 ">
         {Array.from({ length: 3 }).map((_, i) => (
           <Card key={i} className="shadow-md border-l-4">
             <CardHeader className="pb-3">

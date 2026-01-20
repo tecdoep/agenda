@@ -19,9 +19,9 @@ export interface Funcionario {
 }
 
 export interface Funcionario2 {
-  id_funcionario: number;
-  nombre_funcionario: string;
-  tel_funcionario: string;
+  idFuncionario: number;
+  nombreFuncionario: string;
+  telFuncionario: string;
   cargo: string;
 }
 

@@ -1,7 +1,7 @@
-﻿using Agenda.Dtos;
-using Agenda.Interfaces.Repository;
-using Agenda.Interfaces.Service;
-using Agenda.Models;
+﻿using Agenda.Core.Dtos;
+using Agenda.Core.Extensions;
+using Agenda.Core.Interfaces.Repository;
+using Agenda.Core.Interfaces.Service;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
@@ -21,14 +21,15 @@ public class UserController(IDbRepositoryManager repositoryManager, IJwtService 
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] Login login)
     {
-
         var user = await _repositoryManager.UsuarioRepository.GetByUserName(login.Usuario);
+
         if (user == null)
         {
             _logger.LogInformation("Intento de inicio de sesión fallido para el usuario: {Usuario}", login.Usuario);
             return Unauthorized(new { error = "Credenciales inválidas" });
         }
-        bool ValidPassword = BCrypt.Net.BCrypt.Verify(login.Password, user.Contraseña);
+
+        bool ValidPassword = _repositoryManager.UsuarioRepository.ValidLoginPassword(login.Password, user.Contraseña!);
 
         if (!ValidPassword)
         {
@@ -43,21 +44,48 @@ public class UserController(IDbRepositoryManager repositoryManager, IJwtService 
 
     }
 
-    [HttpPost("register")]
-    [OutputCache(Tags = [_cacheTag])]
-    public async Task<IActionResult> Register([FromBody] Usuario usuario)
+    [HttpPost("register"), Authorize]
+    public async Task<IActionResult> Register([FromBody] UsuarioCreateDto dto)
     {
-        var data = await _repositoryManager.UsuarioRepository.InsertUser(usuario);
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
+        }
+
+        if (await _repositoryManager.UsuarioRepository.ExisteLogin(dto.Login))
+        {
+            _logger.LogWarning("Intento de registro con login duplicado: {Login}", dto.Login);
+            return BadRequest(new
+            {
+                error = $"La clave de usuario '{dto.Login}' ya está en uso"
+            });
+        }
+
+        var usuario = dto.ToModel();
+
+        var result = await _repositoryManager.UsuarioRepository.InsertUser(usuario);
+
+        if (!result.Success)
+        {
+            _logger.LogWarning("Error al registrar usuario: {Message}", result.Message);
+            return BadRequest(new { error = result.Message });
+        }
+
+        await _repositoryManager.UsuarioFuncionarioRepository.SetFuncionarios(result.Id, dto.FuncionariosIds);
 
         await _outputCacheStore.EvictByTagAsync(_cacheTag, default);
 
-        return Ok(data);
+        return Ok(result);
     }
 
-    [HttpPut("{id:int}")]
-    [OutputCache(Tags = [_cacheTag])]
-    public async Task<IActionResult> Update(int id, [FromBody] Usuario usuario)
+    [HttpPut("{id:int}"), Authorize]
+    public async Task<IActionResult> Update(int id, [FromBody] UsuarioUpdateDto dto)
     {
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
+        }
+
         var idUserAuth = User.FindFirst("id")?.Value ?? "0";
         var usuarioExist = await _repositoryManager.UsuarioRepository.GetById(id);
 
@@ -67,15 +95,46 @@ public class UserController(IDbRepositoryManager repositoryManager, IJwtService 
             return NotFound();
         }
 
+        if (await _repositoryManager.UsuarioRepository.ExisteLogin(dto.Login, id))
+        {
+            _logger.LogWarning("Intento de actualizar con login duplicado: {Login}", dto.Login);
+            return BadRequest(new
+            {
+                error = $"La clave de usuario '{dto.Login}' ya está en uso"
+            });
+        }
+
+        var usuario = dto.ToModel();
+
         var result = await _repositoryManager.UsuarioRepository.UpdateUser(usuario, usuarioExist);
 
         if (!result.Success)
         {
-            _logger.LogInformation("Ocurrio un error al actualizar el usuario: {usuario}", usuario);
-            return StatusCode(500, "Error al actualizar el evento.");
+            _logger.LogWarning("Ocurrio un error al actualizar el usuario: {usuario}", usuario);
+            return BadRequest(new { error = result.Message });
+        }
+
+        var funcionariosActuales = await _repositoryManager.UsuarioFuncionarioRepository.GetByUserId(id);
+
+        var funcionariosActualesIds = funcionariosActuales
+            .Select(uf => uf.FuncionarioId)
+            .OrderBy(id => id)
+            .ToList();
+
+        var nuevosFuncionariosIds = dto.FuncionariosIds.OrderBy(id => id).ToList();
+
+        if (!funcionariosActualesIds.SequenceEqual(nuevosFuncionariosIds))
+        {
+            await _repositoryManager.UsuarioFuncionarioRepository.DeleteFuncionariosByUser(id);
+
+            if (dto.FuncionariosIds.Any())
+            {
+                await _repositoryManager.UsuarioFuncionarioRepository.SetFuncionarios(id, dto.FuncionariosIds);
+            }
         }
 
         await _outputCacheStore.EvictByTagAsync(_cacheTag, default);
+
         return Ok(result);
     }
 
@@ -83,20 +142,34 @@ public class UserController(IDbRepositoryManager repositoryManager, IJwtService 
     [OutputCache(Tags = [_cacheTag])]
     public async Task<IActionResult> GetAllUsers()
     {
-        var list = await _repositoryManager.UsuarioRepository.GetAll();
-        return Ok(list);
+        var users = await _repositoryManager.UsuarioRepository.GetAll();
+
+        foreach (var user in users)
+        {
+            var userFun = await _repositoryManager.UsuarioFuncionarioRepository.GetByUserId(user.id!.Value);
+            user.UsuarioFuncionarios = userFun;
+        }
+
+        return Ok(users.ToResponseDtoList());
     }
+
     [HttpGet("logged"), Authorize]
     [OutputCache(Tags = [_cacheTag])]
     public async Task<IActionResult> GetLoggedUser()
     {
         var idUserAuth = User.FindFirst("id")?.Value ?? "0";
-        var list = await _repositoryManager.UsuarioRepository.GetById(Int32.Parse(idUserAuth));
-        return Ok(list);
+        var user = await _repositoryManager.UsuarioRepository.GetById(Int32.Parse(idUserAuth));
+
+        if (user?.id != null)
+        {
+            var userFun = await _repositoryManager.UsuarioFuncionarioRepository.GetByUserId(user.id!.Value);
+            user.UsuarioFuncionarios = userFun;
+        }
+
+        return Ok(user?.ToResponseDto());
     }
 
     [HttpPut("profile"), Authorize]
-    [OutputCache(Tags = [_cacheTag])]
     public async Task<IActionResult> UpdateProfile([FromBody] UserProfile perfil)
     {
         if (!ModelState.IsValid)
@@ -123,8 +196,36 @@ public class UserController(IDbRepositoryManager repositoryManager, IJwtService 
         await _outputCacheStore.EvictByTagAsync(_cacheTag, default);
 
         _logger.LogInformation("Perfil actualizado exitosamente para el usuario {UserId}", userId);
+
         return Ok(result);
     }
 
+    [HttpDelete("{id:int}"), Authorize]
+    public async Task<IActionResult> Delete(int id) {
+        var idUserAuth = User.FindFirst("id")?.Value;
+        if (string.IsNullOrEmpty(idUserAuth))
+        {
+            _logger.LogWarning("No se pudo obtener el ID del usuario autenticado");
+            return Unauthorized(new { error = "Usuario no autenticado" });
+        }
+        var usuarioExist = await _repositoryManager.UsuarioRepository.GetById(id);
+
+        if (usuarioExist == null)
+        {
+            _logger.LogInformation("al intentar actualizar el usuario con el id:{id} no se encontró en la base de datos", id);
+            return NotFound();
+        }
+
+        var result = await _repositoryManager.UsuarioRepository.DeleteUser(id);
+        
+        if (!result.Success)
+        {
+            _logger.LogWarning("Ocurrio un error al eliminar el usuario con id: {id}", id);
+            return BadRequest(new { error = result.Message });
+        }
+
+        return Ok(result);
+
+    }
 
 }

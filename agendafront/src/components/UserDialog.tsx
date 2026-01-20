@@ -2,8 +2,9 @@ import { agendaApi } from "@/api/agenda.api";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
-  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -12,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { useLocationData } from "@/hooks/useLocationData";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { AxiosError } from "axios";
 import { Loader, RefreshCcw, Save, User } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -19,6 +21,12 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { MultiSelectCombobox } from "./ui/multi-select-combobox";
 
+interface Funcionario {
+  idFuncionario: number;
+  nombreFuncionario: string;
+  cargo: string;
+  telFuncionario: string;
+}
 interface User {
   id: number;
   nombreUsuario: string;
@@ -26,7 +34,8 @@ interface User {
   password?: string;
   confirmPassword?: string;
   fechaAlta?: Date;
-  funcionarios: string[];
+  funcionarios: Funcionario[];
+  funcionariosIds: string[];
   email: string;
   rol: string;
   activo: boolean;
@@ -43,7 +52,7 @@ const createUserSchema = (isNewUser: boolean) => {
     NombreUsuario: z.string().min(1, "El nombre del usuario es requerido"),
     Login: z.string().min(1, "El username es requerido"),
     email: z.email("El correo es requerido").min(1, "El correo es requerido"),
-    funcionarios: z.array(z.string()),
+    funcionariosIds: z.array(z.string()),
     rol: z.string().min(1, "El rol es requerido"),
     activo: z.boolean(),
   });
@@ -103,7 +112,7 @@ export function UserDialog({
   const [loading, setLoading] = useState(false);
   const [errorServer, setErrorServer] = useState<string | null>(null);
 
-  const { funcionarios } = useLocationData();
+  const { funcionarios: funcionariosCat } = useLocationData();
 
   const userSchema = createUserSchema(!user);
   type UserFormData = z.infer<typeof userSchema>;
@@ -123,7 +132,7 @@ export function UserDialog({
       email: "",
       Contraseña: "",
       confirmPassword: "",
-      funcionarios: [],
+      funcionariosIds: [],
       rol: "",
       activo: true,
     },
@@ -137,11 +146,13 @@ export function UserDialog({
         email: user?.email || "",
         Contraseña: user?.password || "",
         confirmPassword: user?.confirmPassword || "",
-        funcionarios: user?.funcionarios || [],
+        funcionariosIds:
+          user?.funcionarios?.map((f) => f.idFuncionario.toString()) || [],
         rol: user?.rol || "",
         activo: user?.activo || false,
       };
       reset(formValues);
+      setErrorServer(null);
     }
   }, [user, open, reset]);
 
@@ -152,6 +163,7 @@ export function UserDialog({
     try {
       let resp;
       if (user?.id) {
+        if (data.Contraseña === "") delete data.Contraseña;
         resp = await agendaApi.put(`/User/${user.id}`, data);
       } else {
         resp = await agendaApi.post("/User/register", data);
@@ -169,8 +181,10 @@ export function UserDialog({
           ? "Usuario actualizado exitosamente!"
           : "Usuario guardado exitosamente!"
       );
-    } catch (error) {
-      setErrorServer("Error al guardar el Usuario");
+    } catch (error: AxiosError | any) {
+      setErrorServer(
+        "Error al guardar el Usuario: " + error?.response?.data?.error
+      );
       console.error("Error al guardar el Usuario:", error);
     } finally {
       setLoading(false);
@@ -179,218 +193,218 @@ export function UserDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="!max-w-4xl max-h-[90vh] overflow-hidden w-[98vw]">
-        <DialogHeader className="pb-1">
+      <DialogContent className="!max-w-4xl flex flex-col max-h-[90vh] overflow-hidden">
+        <DialogHeader className="pb-0">
           <DialogTitle className="flex items-center gap-2 text-xl">
             <User className="h-5 w-5 text-primary" />
             {user ? "Editar Usuario" : "Nuevo Usuario"}
           </DialogTitle>
-          <DialogDescription className="text-base hidden md:block">
-            {user
-              ? "Modifica los detalles del Usuario"
-              : "Completa la información del Usuario "}
-          </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
-          {errorServer && (
-            <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-3">
-              <p className="text-sm text-destructive font-medium">
-                {errorServer}
-              </p>
-            </div>
-          )}
+        <div className="flex-1 overflow-y-auto min-h-0">
+          <form onSubmit={handleSubmit(onSubmit)}>
+            {errorServer && (
+              <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-3">
+                <p className="text-sm text-destructive font-medium">
+                  {errorServer}
+                </p>
+              </div>
+            )}
 
-          <div className="max-h-[60vh] overflow-y-auto px-1 mt-2">
-            <div className="grid gap-3">
-              <div className="space-y-2">
-                <Label
-                  htmlFor="NombreUsuario"
-                  className="text-base font-semibold"
-                >
-                  Nombre Completo *
-                </Label>
-                <Input
-                  id="NombreUsuario"
-                  type="text"
-                  {...register("NombreUsuario")}
-                  className="text-base h-10"
-                />
-                {errors.NombreUsuario && (
-                  <p className="text-sm text-red-500 font-medium">
-                    {errors.NombreUsuario.message}
-                  </p>
-                )}
-              </div>
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="">
-                  <Label htmlFor="email" className="text-base font-semibold">
-                    Email *
-                  </Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    {...register("email")}
-                    className="text-base h-10"
-                  />
-                  {errors.email && (
-                    <p className="text-sm text-red-500 font-semibold">
-                      {errors.email.message}
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <Label htmlFor="fin" className="text-base font-semibold">
-                    Clave de Usuario (Login) *
-                  </Label>
-                  <Input
-                    id="login"
-                    type="text"
-                    {...register("Login")}
-                    className="text-base h-10"
-                  />
-                  {errors.Login && (
-                    <p className="text-sm text-red-500 font-semibold">
-                      {errors.Login.message}
-                    </p>
-                  )}
-                </div>
-              </div>
-              <div className="grid gap-4 md:grid-cols-2 ">
-                <div className="space-y-4">
-                  <Label htmlFor="activo">Estado del Usuario</Label>
-                  <Controller
-                    name="activo"
-                    control={control}
-                    render={({ field }) => (
-                      <div className=" flex flex-row gap-4  pb-3 ">
-                        {["Activo", "Inactivo"].map((status) => (
-                          <button
-                            key={status}
-                            type="button"
-                            onClick={() =>
-                              field.onChange(status === "Activo" ? true : false)
-                            }
-                            className={` p-2 rounded-sm text-white transition-transform hover:scale-110 ${
-                              field.value ===
-                              (status === "Activo" ? true : false)
-                                ? "border-foreground scale-110 bg-accent"
-                                : "border-transparent  bg-primary"
-                            }`}
-                          >
-                            {status}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  />
-                </div>
-                <div className="space-y-4">
-                  <Label htmlFor="rol">Rol del Usuario</Label>
-                  <Controller
-                    name="rol"
-                    control={control}
-                    render={({ field }) => (
-                      <div className=" flex flex-row gap-4  pb-3 ">
-                        {["Capturista", "Admin"].map((rol) => (
-                          <button
-                            key={rol}
-                            type="button"
-                            onClick={() => field.onChange(rol)}
-                            className={` p-2 rounded-sm text-white transition-transform hover:scale-110 ${
-                              field.value === rol
-                                ? "border-foreground scale-110 bg-accent"
-                                : "border-transparent  bg-primary"
-                            }`}
-                          >
-                            {rol}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  />
-                </div>
-              </div>
-              <div className="space-y-4">
-                {user && (
-                  <button
-                    type="button"
-                    onClick={() => setShowPasswordFields(!showPasswordFields)}
-                    className="text-sm text-primary hover:underline cursor-pointer"
+            <div className="px-1 mt-2">
+              <div className="grid gap-3">
+                <div className="space-y-2">
+                  <Label
+                    htmlFor="NombreUsuario"
+                    className="text-base font-semibold"
                   >
-                    ¿Cambiar contraseña?
-                  </button>
-                )}
-
-                {(!user || showPasswordFields) && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-3">
-                      <Label htmlFor="nombre">Nueva Contraseña</Label>
-                      <Input
-                        id="password"
-                        type="password"
-                        placeholder="Tu nueva contraseña"
-                        {...register("Contraseña")}
-                      />
-                      {errors.Contraseña && (
-                        <p className="text-red-500 text-sm">
-                          {errors.Contraseña.message}
-                        </p>
-                      )}
-                    </div>
-                    <div className="space-y-3">
-                      <Label htmlFor="nombre">Confirmar Contraseña</Label>
-                      <Input
-                        id="password_confirm"
-                        type="password"
-                        placeholder="Confirma tu nueva contraseña"
-                        {...register("confirmPassword")}
-                      />
-                      {errors.confirmPassword && (
-                        <p className="text-red-500 text-sm">
-                          {errors.confirmPassword.message}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-              <div className="space-y-3">
-                <Label
-                  htmlFor="funcionarios_ids"
-                  className="text-base font-medium"
-                >
-                  Funcionarios de la agenda *
-                </Label>
-                <Controller
-                  name="funcionarios"
-                  control={control}
-                  render={({ field }) => (
-                    <MultiSelectCombobox
-                      className="h-10"
-                      options={funcionarios.map((f) => ({
-                        value: f.id_funcionario.toString(),
-                        label: f.nombre_funcionario || "Vacante",
-                      }))}
-                      placeholder="Buscar y seleccionar funcionarios..."
-                      searchPlaceholder="Escribir para buscar..."
-                      showBadges={false}
-                      maxLabels={4}
-                      value={field.value}
-                      onChange={field.onChange}
-                    />
+                    Nombre Completo *
+                  </Label>
+                  <Input
+                    id="NombreUsuario"
+                    type="text"
+                    {...register("NombreUsuario")}
+                    className="text-base h-10"
+                  />
+                  {errors.NombreUsuario && (
+                    <p className="text-sm text-red-500 font-medium">
+                      {errors.NombreUsuario.message}
+                    </p>
                   )}
-                />
-                {errors.funcionarios && (
-                  <p className="text-red-500 text-sm font-medium">
-                    {errors.funcionarios.message}
-                  </p>
-                )}
+                </div>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="">
+                    <Label htmlFor="email" className="text-base font-semibold">
+                      Email *
+                    </Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      {...register("email")}
+                      className="text-base h-10"
+                    />
+                    {errors.email && (
+                      <p className="text-sm text-red-500 font-semibold">
+                        {errors.email.message}
+                      </p>
+                    )}
+                  </div>
+                  <div>
+                    <Label htmlFor="fin" className="text-base font-semibold">
+                      Clave de Usuario (Login) *
+                    </Label>
+                    <Input
+                      id="login"
+                      type="text"
+                      {...register("Login")}
+                      className="text-base h-10"
+                    />
+                    {errors.Login && (
+                      <p className="text-sm text-red-500 font-semibold">
+                        {errors.Login.message}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <div className="grid gap-4 md:grid-cols-2 ">
+                  <div className="space-y-4">
+                    <Label htmlFor="activo">Estado del Usuario</Label>
+                    <Controller
+                      name="activo"
+                      control={control}
+                      render={({ field }) => (
+                        <div className=" flex flex-row gap-4  pb-3 ">
+                          {["Activo", "Inactivo"].map((status) => (
+                            <button
+                              key={status}
+                              type="button"
+                              onClick={() =>
+                                field.onChange(
+                                  status === "Activo" ? true : false
+                                )
+                              }
+                              className={` p-2 rounded-sm text-white transition-transform hover:scale-110 ${
+                                field.value ===
+                                (status === "Activo" ? true : false)
+                                  ? "border-foreground scale-110 bg-accent"
+                                  : "border-transparent  bg-primary"
+                              }`}
+                            >
+                              {status}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    />
+                  </div>
+                  <div className="space-y-4">
+                    <Label htmlFor="rol">Rol del Usuario</Label>
+                    <Controller
+                      name="rol"
+                      control={control}
+                      render={({ field }) => (
+                        <div className=" flex flex-row gap-4  pb-3 ">
+                          {["Capturista", "Admin"].map((rol) => (
+                            <button
+                              key={rol}
+                              type="button"
+                              onClick={() => field.onChange(rol)}
+                              className={` p-2 rounded-sm text-white transition-transform hover:scale-110 ${
+                                field.value === rol
+                                  ? "border-foreground scale-110 bg-accent"
+                                  : "border-transparent  bg-primary"
+                              }`}
+                            >
+                              {rol}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-4">
+                  {user && (
+                    <button
+                      type="button"
+                      onClick={() => setShowPasswordFields(!showPasswordFields)}
+                      className="text-sm text-primary hover:underline cursor-pointer"
+                    >
+                      ¿Cambiar contraseña?
+                    </button>
+                  )}
+
+                  {(!user || showPasswordFields) && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-3">
+                        <Label htmlFor="nombre">Nueva Contraseña</Label>
+                        <Input
+                          id="password"
+                          type="password"
+                          placeholder="Tu nueva contraseña"
+                          {...register("Contraseña")}
+                        />
+                        {errors.Contraseña && (
+                          <p className="text-red-500 text-sm">
+                            {errors.Contraseña.message}
+                          </p>
+                        )}
+                      </div>
+                      <div className="space-y-3">
+                        <Label htmlFor="nombre">Confirmar Contraseña</Label>
+                        <Input
+                          id="password_confirm"
+                          type="password"
+                          placeholder="Confirma tu nueva contraseña"
+                          {...register("confirmPassword")}
+                        />
+                        {errors.confirmPassword && (
+                          <p className="text-red-500 text-sm">
+                            {errors.confirmPassword.message}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+                <div className="space-y-3">
+                  <Label
+                    htmlFor="funcionarios_ids"
+                    className="text-base font-medium"
+                  >
+                    Funcionarios de la agenda *
+                  </Label>
+                  <Controller
+                    name="funcionariosIds"
+                    control={control}
+                    render={({ field }) => (
+                      <MultiSelectCombobox
+                        className="h-10"
+                        options={funcionariosCat.map((f) => ({
+                          value: f.idFuncionario.toString(),
+                          label: f.nombreFuncionario || "Vacante",
+                        }))}
+                        placeholder="Buscar y seleccionar funcionarios..."
+                        searchPlaceholder="Escribir para buscar..."
+                        showBadges={false}
+                        maxLabels={4}
+                        value={field.value}
+                        onChange={field.onChange}
+                      />
+                    )}
+                  />
+                  {errors.funcionariosIds && (
+                    <p className="text-red-500 text-sm font-medium">
+                      {errors.funcionariosIds.message}
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-
-          <div className="flex justify-end gap-3 pt-6 border-t bg-background/80 backdrop-blur-sm">
+          </form>
+        </div>
+        <DialogFooter className="flex-shrink-0 flex-row items-center justify-end border-t pt-3  bg-background">
+          <DialogClose asChild>
             <Button
               type="button"
               variant="outline"
@@ -400,30 +414,31 @@ export function UserDialog({
             >
               Cancelar
             </Button>
-            <Button
-              type="submit"
-              disabled={loading}
-              className="min-w-[120px] h-11"
-            >
-              {loading ? (
-                <>
-                  <Loader className="h-4 w-4 mr-2 animate-spin" />
-                  Guardando...
-                </>
-              ) : user ? (
-                <>
-                  <RefreshCcw className="h-4 w-4 mr-2 " />
-                  Actualizar Usuario
-                </>
-              ) : (
-                <>
-                  <Save className="h-4 w-4 mr-2" />
-                  Guardar Usuario
-                </>
-              )}
-            </Button>
-          </div>
-        </form>
+          </DialogClose>
+          <Button
+            type="button"
+            onClick={handleSubmit(onSubmit)}
+            disabled={loading}
+            className="min-w-[120px] h-11"
+          >
+            {loading ? (
+              <>
+                <Loader className="h-4 w-4 mr-2 animate-spin" />
+                Guardando...
+              </>
+            ) : user ? (
+              <>
+                <RefreshCcw className="h-4 w-4 mr-2 " />
+                Actualizar Usuario
+              </>
+            ) : (
+              <>
+                <Save className="h-4 w-4 mr-2" />
+                Guardar Usuario
+              </>
+            )}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

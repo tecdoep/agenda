@@ -1,5 +1,5 @@
-﻿using Agenda.Dtos;
-using Agenda.Interfaces.Reports;
+﻿using Agenda.Core.Dtos;
+using Agenda.Core.Interfaces.Reports;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,7 +12,7 @@ public class ReportesController(IReportService reportService) : ControllerBase
 {
     private readonly IReportService _reportService = reportService;
 
-    [HttpPost]    
+    [HttpPost]
     [RequestSizeLimit(100_000_000)]
     public async Task<IActionResult> Generar([FromBody] ReportRequest req, CancellationToken ct)
     {

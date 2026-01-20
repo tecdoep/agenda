@@ -35,7 +35,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 export default function CalendarPage() {
-  const eventos = useQuery<Event[]>({
+  const { data: eventos, refetch } = useQuery<Event[]>({
     queryKey: ["eventos"],
     queryFn: async () => {
       const response = await agendaApi.get("/Eventos");
@@ -53,22 +53,22 @@ export default function CalendarPage() {
   const [dia, setDia] = useState<Dia>("Hoy");
 
   const calendarEvents =
-    eventos.data?.map((event) => ({
-      id: event.id_evento?.toString() || "",
-      title: event.nombre_evento,
+    eventos?.map((event) => ({
+      id: event.idEvento?.toString() || "",
+      title: event.nombreEvento,
       start: event.fecha,
       end: event.fin,
       backgroundColor: event.color || "#3B82F6",
       borderColor: event.color || "#3B82F6",
       extendedProps: {
         lugar: event.lugar,
-        funcionario: event.funcionario,
+        funcionario: event.idFuncionario,
       },
     })) || [];
 
   const handleDeleteEvent = async () => {
     if (!eventToDelete) return;
-    eventos.refetch();
+    refetch();
     toast.success("Evento eliminado exitosamente");
     setIsDeleteDialogOpen(false);
     setEventToDelete(null);
@@ -82,7 +82,7 @@ export default function CalendarPage() {
   */
 
   const handleEditEvent = (eventId: string) => {
-    const event = eventos.data?.find((e) => e.id_evento === +eventId);
+    const event = eventos?.find((e) => e.idEvento === +eventId);
     if (event) {
       setSelectedEvent(event);
       setIsDialogOpen(true);
@@ -264,7 +264,7 @@ export default function CalendarPage() {
         }}
         event={selectedEvent}
         date={selectedDate}
-        onSuccess={eventos.refetch}
+        onSuccess={() => {}}
       />
 
       <AlertDialog

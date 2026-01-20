@@ -1,18 +1,22 @@
-using Agenda.Context;
-using Agenda.Context.Reports;
-using Agenda.Instance;
-using Agenda.Interfaces.BD;
-using Agenda.Interfaces.Reports;
-using Agenda.Interfaces.Repository;
-using Agenda.Interfaces.Service;
-using Agenda.Models;
-using Agenda.Services;
+using Agenda.Core.Interfaces.Reports;
+using Agenda.Core.Interfaces.Repository;
+using Agenda.Core.Interfaces.Service;
+using Agenda.Db.Context;
+using Agenda.Db.Repositories;
+using Agenda.Db.Interfaces.DB;
+using Agenda.Infrastructure.Services;
+using Agenda.Infrastructure.BackgroundServices;
+using Agenda.Infrastructure.Context.Reports;
+
+
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Serilog;
 using System.Text;
+using Agenda.Core.Models;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -36,6 +40,15 @@ builder.Services.AddSingleton<IDataMapper, DataMapper>();
 builder.Services.AddScoped<IDatabaseService, DatabaseService>();
 builder.Services.AddScoped<IDatabaseGestionService, DatabaseServiceGestion>();
 
+// Servicios de email en segundo plano
+builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddSingleton<BackgroundEmailService>();
+builder.Services.AddSingleton<IBackgroundEmailService>(sp => sp.GetRequiredService<BackgroundEmailService>());
+builder.Services.AddHostedService<EmailSenderHostedService>();
+
+// Servicio de notificaciones de eventos
+builder.Services.AddScoped<IEventoNotificationService, EventoNotificationService>();
+
 builder.Services.AddControllers();
 
 builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
@@ -45,12 +58,18 @@ builder.Services.AddScoped<IRepository<Localidad>, LocalidadRepository>();
 builder.Services.AddScoped<IEventoRepository, EventoRepository>();
 builder.Services.AddScoped<IFuncionariosRepository, FuncionariosRepository>();
 builder.Services.AddScoped<IRepository<TipoVestimenta>, TipoVestimentaRepository>();
+builder.Services.AddScoped<IUsuarioFuncionarioRepository, UsuarioFuncionarioRepository>();
+builder.Services.AddScoped<IEventoGestionRepository, EventoGestionRepository>();
+builder.Services.AddScoped<IRepository<Estatus>, EstatusRepository>();
+builder.Services.AddScoped<IEventosSharedRepository, EventosSharedRepository>();
 builder.Services.AddSingleton<WordReportGenerator>();
 builder.Services.AddSingleton<ExcelReportGenerator>();
 builder.Services.AddSingleton<PdfReportGenerator>();
 builder.Services.AddSingleton<IReportGeneratorFactory, ReportGeneratorFactory>();
 builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddScoped<IDbRepositoryManager, RepositoryManager>();
+
+builder.Services.AddScoped<IEventoService, EventoService>();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
