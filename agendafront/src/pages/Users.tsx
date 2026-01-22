@@ -27,7 +27,7 @@ interface Funcionario {
   cargo: string;
   telFuncionario: string;
 }
-interface User {
+export interface User {
   id: number;
   nombreUsuario: string;
   login: string;
@@ -53,7 +53,7 @@ export default function Users() {
   });
   const [filteredUsers, setFilteredUsers] = useState<User[]>([]);
   const [searchText, setSearchText] = useState("");
-  const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [selectedUser, setSelectedUser] = useState<User>();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [userToDelete, setUserToDelete] = useState<number | null>(null);
@@ -69,17 +69,17 @@ export default function Users() {
           user.login.toLowerCase().includes(searchLower) ||
           user.rol?.toLowerCase().includes(searchLower) ||
           user.funcionarios?.some((funcionario) =>
-            funcionario.nombreFuncionario.toLowerCase().includes(searchLower)
+            funcionario.nombreFuncionario.toLowerCase().includes(searchLower),
           ) ||
           (user.activo ? "Activo" : "Inactivo").includes(searchLower) ||
-          user.email?.toLowerCase().includes(searchLower)
+          user.email?.toLowerCase().includes(searchLower),
       );
     }
     setFilteredUsers(filtered);
   }, [searchText, users]);
 
   const handleNewUser = () => {
-    setSelectedUser(null);
+    setSelectedUser(undefined);
     setIsDialogOpen(true);
   };
 
@@ -99,7 +99,7 @@ export default function Users() {
     const response = await agendaApi.delete(`/User/${userToDelete}`);
     if (!response.data.success) {
       toast.error(
-        "Ocurrio un error al eliminar el usuario: " + response.data.error
+        "Ocurrio un error al eliminar el usuario: " + response.data.error,
       );
       return;
     }

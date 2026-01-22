@@ -149,7 +149,6 @@ export default function Dashboard() {
             events={eventSectionsData[section.eventsKey]}
             count={stats[section.statsKey]}
             borderColor={section.borderColor}
-            dia={section.dia}
             selectedEvents={selectedEvents}
             onSelectAll={handleSelectAllInSection}
             onSelectEvent={handleSelectEvent}
@@ -157,7 +156,7 @@ export default function Dashboard() {
             onStatusChange={handleOpenStatusDialog}
             getStatusColor={getStatusColor}
             isAllSelected={getAreAllSelectedInSection(
-              eventSectionsData[section.eventsKey]
+              eventSectionsData[section.eventsKey],
             )}
           />
         ))}

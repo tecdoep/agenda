@@ -1,5 +1,7 @@
 import { agendaApi } from "@/api/agenda.api";
+import AuthContext from "@/context/AuthContext";
 import { useQuery } from "@tanstack/react-query";
+import { useContext } from "react";
 export interface Estado {
   idEstado: number;
   estado: string;
@@ -76,9 +78,13 @@ export const useFuncionarios = () => {
 };
 
 export const useFuncionariosAuth = () => {
+  const { claims } = useContext(AuthContext);
+  const userId = claims?.find((c) => c.key === "id")?.value;
+
   return useQuery<Funcionario2[]>({
-    queryKey: ["useFuncionariosAuth"],
+    queryKey: ["useFuncionariosAuth", userId],
     queryFn: async () => (await agendaApi.get(`/Funcionarios/ByUserAuth`)).data,
+    enabled: !!userId, // Solo ejecuta si hay un userId
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
   });
@@ -95,7 +101,7 @@ export const useTipoVestimenta = () => {
 
 // Hook compuesto para obtener todo y formatear para los combos
 export const useLocationData = (
-  selectedEstado?: number
+  selectedEstado?: number,
   //selectedMunicipio?: number
 ) => {
   const estados = useEstados();

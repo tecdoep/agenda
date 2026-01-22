@@ -1,5 +1,5 @@
 import { TIPOEVENTO, type Event } from "@/types/EventoModel";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -53,9 +53,11 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import AuthContext from "@/context/AuthContext";
 import { useLocationData } from "@/hooks/useLocationData";
 import { cn } from "@/lib/utils";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 const monthNames = [
   "Enero",
   "Febrero",
@@ -72,6 +74,7 @@ const monthNames = [
 ];
 
 export default function Search() {
+  const queryClient = useQueryClient();
   const { estados, municipios, funcionarios } = useLocationData(7);
   const [filteredEvents, setFilteredEvents] = useState<Event[]>([]);
   const [searchText, setSearchText] = useState("");
@@ -80,7 +83,7 @@ export default function Search() {
   const [selectedMunicipios, setSelectedMunicipios] = useState<string[]>([]);
   const [selectedEstado, setSelectedEstado] = useState<string>("7");
   const [selectedFuncionarios, setSelectedFuncionarios] = useState<string[]>(
-    []
+    [],
   );
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -95,13 +98,16 @@ export default function Search() {
   const [isReportDialogOpen, setIsReportDialogOpen] = useState(false);
   const [reporType, setReportType] = useState<FormatoReporte>("Word");
   const [dia, setDia] = useState<Dia>("Hoy");
+  const { claims } = useContext(AuthContext);
+  const userId = claims?.find((c) => c.key === "id")?.value;
 
   const { data: eventos, refetch } = useQuery<Event[]>({
-    queryKey: ["eventos"],
+    queryKey: ["eventos", userId],
     queryFn: async () => {
       const response = await agendaApi.get("/Eventos");
       return response.data;
     },
+    enabled: !!userId,
   });
   //setEvents(eventos.data || []);
 
@@ -117,14 +123,14 @@ export default function Search() {
           event.lugar?.toLowerCase().includes(searchLower) ||
           event.fecha?.toLowerCase().includes(searchLower) ||
           event.nombreContacto?.toLowerCase().includes(searchLower) ||
-          event.observaciones?.toLowerCase().includes(searchLower)
+          event.observaciones?.toLowerCase().includes(searchLower),
       );
     }
 
     // Filtrar por estado
     if (selectedEstado && selectedEstado !== "7") {
       filtered = filtered.filter(
-        (event) => event.idEstado?.toString() === selectedEstado
+        (event) => event.idEstado?.toString() === selectedEstado,
       );
     }
 
@@ -132,14 +138,14 @@ export default function Search() {
 
     if (selectedMunicipios.length > 0) {
       filtered = filtered.filter((event) =>
-        selectedMunicipios.includes(event.idMunicipio?.toString())
+        selectedMunicipios.includes(event.idMunicipio?.toString()),
       );
     }
 
     // Filtrar por funcionarios
     if (selectedFuncionarios.length > 0) {
       filtered = filtered.filter((event) =>
-        selectedFuncionarios.includes(event.idFuncionario?.toString() || "")
+        selectedFuncionarios.includes(event.idFuncionario?.toString() || ""),
       );
     }
 
@@ -169,11 +175,40 @@ export default function Search() {
   const handleDeleteEvent = async () => {
     if (!eventToDelete) return;
 
-    setIsDeleteDialogOpen(false);
-    setEventToDelete(null);
+    try {
+      const response = await agendaApi.delete(`/Eventos/${eventToDelete}`);
+      if (!response.data.success) {
+        toast.error(
+          "Ocurrio un error al eliminar el evento: " + response.data.error,
+        );
+        return;
+      }
+
+      queryClient.setQueryData<Event[]>(["eventos", userId], (oldData) => {
+        if (!oldData) return [];
+        return oldData.filter((evt) => evt.idEvento !== Number(eventToDelete));
+      });
+
+      queryClient.setQueryData<Event[]>(
+        ["eventosproximos", userId],
+        (oldData) => {
+          if (!oldData) return [];
+          return oldData.filter(
+            (evt) => evt.idEvento !== Number(eventToDelete),
+          );
+        },
+      );
+
+      toast.success("Evento eliminado exitosamente");
+      setIsDeleteDialogOpen(false);
+      setEventToDelete(null);
+    } catch (error) {
+      toast.error("Error al eliminar el evento");
+      console.error("Error al eliminar:", error);
+    }
   };
 
-  const confirmDelete = (eventId: string) => {
+  const confirmDelete = async (eventId: string) => {
     setEventToDelete(eventId);
     setIsDeleteDialogOpen(true);
   };
@@ -280,7 +315,7 @@ export default function Search() {
                     variant="outline"
                     className={cn(
                       "w-full justify-start text-left font-normal",
-                      !startDate && "text-muted-foreground"
+                      !startDate && "text-muted-foreground",
                     )}
                   >
                     <CalendarIcon className="mr-2 h-4 w-4" />
@@ -309,7 +344,7 @@ export default function Search() {
                     variant="outline"
                     className={cn(
                       "w-full justify-start text-left font-normal",
-                      !endDate && "text-muted-foreground"
+                      !endDate && "text-muted-foreground",
                     )}
                   >
                     <CalendarIcon className="mr-2 h-4 w-4" />
@@ -447,7 +482,7 @@ export default function Search() {
                     onCheckedChange={(checked) =>
                       handleSelectAllInSection(
                         filteredEvents,
-                        checked as boolean
+                        checked as boolean,
                       )
                     }
                   />
@@ -459,7 +494,7 @@ export default function Search() {
                   </label>
                 </div>
                 {filteredEvents.some((e) =>
-                  selectedEvents.has(e.idEvento!)
+                  selectedEvents.has(e.idEvento!),
                 ) && (
                   <Button
                     onClick={() => setIsBulkStatusDialogOpen(true)}
@@ -487,7 +522,7 @@ export default function Search() {
                           onCheckedChange={(checked) =>
                             handleSelectEvent(
                               event.idEvento!,
-                              checked as boolean
+                              checked as boolean,
                             )
                           }
                           className="shrink-0 h-5 w-5 "
@@ -525,7 +560,7 @@ export default function Search() {
                         <div className="mt-2 pt-2 border-t border-slate-100 flex justify-start items-center">
                           <span
                             className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium text-white ${getStatusColor(
-                              event.idEstatus
+                              event.idEstatus,
                             )}`}
                           >
                             {event.estatus}

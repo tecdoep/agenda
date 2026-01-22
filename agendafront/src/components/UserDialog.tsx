@@ -11,39 +11,20 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLocationData } from "@/hooks/useLocationData";
-
+import type { User } from "@/pages/Users";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { AxiosError } from "axios";
-import { Loader, RefreshCcw, Save, User } from "lucide-react";
+import { Loader, RefreshCcw, Save, UserIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { MultiSelectCombobox } from "./ui/multi-select-combobox";
 
-interface Funcionario {
-  idFuncionario: number;
-  nombreFuncionario: string;
-  cargo: string;
-  telFuncionario: string;
-}
-interface User {
-  id: number;
-  nombreUsuario: string;
-  login: string;
-  password?: string;
-  confirmPassword?: string;
-  fechaAlta?: Date;
-  funcionarios: Funcionario[];
-  funcionariosIds: string[];
-  email: string;
-  rol: string;
-  activo: boolean;
-}
 interface UserDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  user?: User | null;
+  user: User | undefined;
   onSuccess: () => void;
 }
 
@@ -85,7 +66,7 @@ const createUserSchema = (isNewUser: boolean) => {
         {
           message: "La contraseña debe tener al menos 6 caracteres",
           path: ["Contraseña"],
-        }
+        },
       )
       .refine(
         (data) => {
@@ -97,7 +78,7 @@ const createUserSchema = (isNewUser: boolean) => {
         {
           message: "Las contraseñas no coinciden",
           path: ["confirmPassword"],
-        }
+        },
       );
   }
 };
@@ -179,11 +160,11 @@ export function UserDialog({
       toast.success(
         user?.id
           ? "Usuario actualizado exitosamente!"
-          : "Usuario guardado exitosamente!"
+          : "Usuario guardado exitosamente!",
       );
     } catch (error: AxiosError | any) {
       setErrorServer(
-        "Error al guardar el Usuario: " + error?.response?.data?.error
+        "Error al guardar el Usuario: " + error?.response?.data?.error,
       );
       console.error("Error al guardar el Usuario:", error);
     } finally {
@@ -196,7 +177,7 @@ export function UserDialog({
       <DialogContent className="!max-w-4xl flex flex-col max-h-[90vh] overflow-hidden">
         <DialogHeader className="pb-0">
           <DialogTitle className="flex items-center gap-2 text-xl">
-            <User className="h-5 w-5 text-primary" />
+            <UserIcon className="h-5 w-5 text-primary" />
             {user ? "Editar Usuario" : "Nuevo Usuario"}
           </DialogTitle>
         </DialogHeader>
@@ -280,7 +261,7 @@ export function UserDialog({
                               type="button"
                               onClick={() =>
                                 field.onChange(
-                                  status === "Activo" ? true : false
+                                  status === "Activo" ? true : false,
                                 )
                               }
                               className={` p-2 rounded-sm text-white transition-transform hover:scale-110 ${

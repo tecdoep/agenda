@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { MultiSelectCombobox } from "@/components/ui/multi-select-combobox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import AuthContext from "@/context/AuthContext";
 import { useLocationData } from "@/hooks/useLocationData";
 import { type Event } from "@/types/EventoModel";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -25,7 +26,7 @@ import {
   Settings,
   Users,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -77,7 +78,7 @@ const eventSchema = z
     {
       message: "La fecha de fin debe ser posterior a la fecha de inicio",
       path: ["Fin"],
-    }
+    },
   );
 
 type EventFormData = z.infer<typeof eventSchema>;
@@ -109,6 +110,8 @@ export function EventDialogImproved({
   onSuccess,
 }: EventDialogProps) {
   const queryClient = useQueryClient();
+  const { claims } = useContext(AuthContext);
+  const userId = claims?.find((c) => c.key === "id")?.value;
   const [loading, setLoading] = useState(false);
   const [errorServer, setErrorServer] = useState<string | null>(null);
   const finDate = useMemo(() => date || new Date(), [date]);
@@ -171,7 +174,10 @@ export function EventDialogImproved({
         Observaciones: event?.observaciones || "",
         Instruccion: event?.instruccion || "",
         Color: event?.color || "#3B82F6",
-        FuncionariosGestionIds: event?.funcionariosGestion || [],
+        FuncionariosGestionIds:
+          event?.funcionariosGestion?.map((fun) =>
+            fun.idFuncionario.toString(),
+          ) || [],
       };
       reset(formValues);
     }
@@ -185,7 +191,7 @@ export function EventDialogImproved({
       if (event?.idEvento) {
         const response = await agendaApi.put(
           `/Eventos/${event.idEvento}`,
-          data
+          data,
         );
         if (!response.data.success)
           throw new Error("Error al guardar el evento");
@@ -197,9 +203,7 @@ export function EventDialogImproved({
           throw new Error("Error al guardar el evento");
         newEventCache(response.data.data);
         toast.success("Evento guardado exitosamente!");
-        queryClient.invalidateQueries({ queryKey: ["eventosproximos"] });
       }
-
       onOpenChange(false);
       reset();
       onSuccess();
@@ -212,36 +216,56 @@ export function EventDialogImproved({
   };
 
   const updateData = (idEvento: number, formData: Event) => {
-    queryClient.setQueryData<Event[]>(["eventosproximos"], (oldData) => {
+    const updatedEvent: Event = {
+      nombreEvento: formData.nombreEvento,
+      fecha: formData.fecha,
+      fin: formData.fin,
+      lugar: formData.lugar,
+      nombreContacto: formData.nombreContacto,
+      telContacto: formData.telContacto,
+      noAsistentes: formData.noAsistentes,
+      idEstado: formData.idEstado,
+      idMunicipio: formData.idMunicipio,
+      idLocalidad: formData.idLocalidad,
+      idFuncionario: formData.idFuncionario,
+      telFuncionario: formData.telFuncionario,
+      idTipoVestimenta: formData.idTipoVestimenta,
+      observaciones: formData.observaciones,
+      instruccion: formData.instruccion,
+      color: formData.color,
+      funcionariosGestion: formData.funcionariosGestion,
+      nombreEstado: formData.nombreEstado,
+      nombreMunicipio: formData.nombreMunicipio,
+      nombreFuncionario: formData.nombreFuncionario,
+      nombreVestimenta: formData.nombreVestimenta,
+      idEstatus: formData.idEstatus,
+      estatus: formData.estatus,
+      tipoEvento: formData.tipoEvento,
+    };
+
+    queryClient.setQueryData<Event[]>(
+      ["eventosproximos", userId],
+      (oldData) => {
+        if (!oldData) return [];
+        return oldData.map((evt) => {
+          if (evt.idEvento === idEvento) {
+            return {
+              ...evt,
+              ...updatedEvent,
+            };
+          }
+          return evt;
+        });
+      },
+    );
+
+    queryClient.setQueryData<Event[]>(["eventos", userId], (oldData) => {
       if (!oldData) return [];
       return oldData.map((evt) => {
         if (evt.idEvento === idEvento) {
           return {
-            ...evt, // Mantén los campos que no están en el formulario
-            nombreEvento: formData.nombreEvento,
-            fecha: formData.fecha,
-            fin: formData.fin,
-            lugar: formData.lugar,
-            nombreContacto: formData.nombreContacto,
-            telContacto: formData.telContacto,
-            noAsistentes: formData.noAsistentes,
-            idEstado: formData.idEstado,
-            idMunicipio: formData.idMunicipio,
-            idLocalidad: formData.idLocalidad,
-            idFuncionario: formData.idFuncionario,
-            telFuncionario: formData.telFuncionario,
-            idTipoVestimenta: formData.idTipoVestimenta,
-            observaciones: formData.observaciones,
-            instruccion: formData.instruccion,
-            color: formData.color,
-            funcionariosGestion: formData.funcionariosGestion,
-            nombreEstado: formData.nombreEstado,
-            nombreMunicipio: formData.nombreMunicipio,
-            nombreFuncionario: formData.nombreFuncionario,
-            nombreVestimenta: formData.nombreVestimenta,
-            estatus: formData.estatus,
-            idEstatus: formData.idEstatus,
-            tipoEvento: formData.tipoEvento,
+            ...evt,
+            ...updatedEvent,
           };
         }
         return evt;
@@ -277,7 +301,15 @@ export function EventDialogImproved({
       estatus: data.estatus,
       tipoEvento: data.tipoEvento,
     };
-    queryClient.setQueryData<Event[]>(["eventosproximos"], (oldData) => {
+    queryClient.setQueryData<Event[]>(
+      ["eventosproximos", userId],
+      (oldData) => {
+        if (!oldData) return [newEvent];
+        return [...oldData, newEvent];
+      },
+    );
+
+    queryClient.setQueryData<Event[]>(["eventos", userId], (oldData) => {
       if (!oldData) return [newEvent];
       return [...oldData, newEvent];
     });
@@ -293,15 +325,10 @@ export function EventDialogImproved({
           </DialogTitle>
         </DialogHeader>
         <div className="flex-1 overflow-y-auto min-h-0">
+          {errorServer && (
+            <p className="ext-sm text-red-500 font-medium">{errorServer}</p>
+          )}
           <form onSubmit={handleSubmit(onSubmit)}>
-            {errorServer && (
-              <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-3">
-                <p className="text-sm text-destructive font-medium">
-                  {errorServer}
-                </p>
-              </div>
-            )}
-
             <Tabs defaultValue="basic" className="w-full">
               <TabsList className="grid w-full grid-cols-3 h-12 bg-slate-300">
                 <TabsTrigger
