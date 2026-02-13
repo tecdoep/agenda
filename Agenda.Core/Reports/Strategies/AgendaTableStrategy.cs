@@ -17,7 +17,7 @@ public class AgendaTableStrategy : IReportTableStrategy
         return
         [
             evento.nombre_evento ?? "",
-            evento.acuerdos ?? ""
+            evento.observaciones ?? ""
         ];
     }
     public HorizontalAlignment GetColumnHorizontalAlignment(int columnIndex)
@@ -33,4 +33,5 @@ public class AgendaTableStrategy : IReportTableStrategy
     public string CellNameMerge() => "C2";
 
     public string ColumsToCenter() => "";
+   
 }

@@ -18,7 +18,7 @@ public class GeneralTableStrategy : IReportTableStrategy
         [
             evento.fecha.ToString("HH:mm"),
             evento.nombre_evento ?? "",
-            evento.lugar ?? ""
+            evento.lugar
         ];
     }
 

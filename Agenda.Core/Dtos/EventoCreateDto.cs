@@ -22,12 +22,8 @@ public class EventoCreateDto
     public string Lugar { get; set; } = string.Empty;
 
     [StringLength(255)]
-    public string? NombreContacto { get; set; }
-
-    [Phone]
-    [StringLength(10)]
+    public string? NombreContacto { get; set; }    
     public string? TelContacto { get; set; }
-
     public int NoAsistentes { get; set; }
 
     [Required(ErrorMessage = "El estado es requerido")]
@@ -41,14 +37,12 @@ public class EventoCreateDto
 
     [Required(ErrorMessage = "El funcionario responsable es requerido")]
     public int IdFuncionario { get; set; }
-
-    [Phone]
-    [StringLength(10)]
+       
     public string? TelFuncionario { get; set; }
 
     public int? IdTipoVestimenta { get; set; }
 
-    [StringLength(1500)]
+    [StringLength(7000)]
     public string? Observaciones { get; set; }
 
     public string Color { get; set; } = "#3788d8";

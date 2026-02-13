@@ -29,7 +29,12 @@ public static class EventoExtensions
             tipo_vestimenta = dto.IdTipoVestimenta,
             observaciones = dto.Observaciones,
             Instruccion = dto.Instruccion,
-            color = dto.Color
+            color = dto.Color,
+            EventosGestion = [.. dto.FuncionariosGestionIds.Select(id => new EventoGestion
+            {
+                FuncionarioId = id,
+            })]
+
         };
     }
 

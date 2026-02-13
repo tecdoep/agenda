@@ -33,6 +33,8 @@ public interface IEventoService
     /// </summary>
     Task<TransactionEN<EventoResponseDto>> Update(int eventoId, EventoUpdateDto dto, string userId);
 
+    Task<TransactionEN> Delete(int eventoId, string userId);
+
     Task<TransactionEN> UpdateEstatus(int idEstatus, string idUsuario, EstatusUpdateDto eventos);
 
     /// <summary>

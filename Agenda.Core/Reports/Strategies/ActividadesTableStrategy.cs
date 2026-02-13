@@ -18,8 +18,8 @@ public class ActividadesTableStrategy : IReportTableStrategy
         [
             evento.fecha.ToString("HH:mm"),
             evento.nombre_evento ?? "",
-            evento.lugar ?? "",
-            evento.acuerdos ?? ""
+            evento.lugar,
+            evento.observaciones ?? ""
         ];
     }
     public HorizontalAlignment GetColumnHorizontalAlignment(int columnIndex)
