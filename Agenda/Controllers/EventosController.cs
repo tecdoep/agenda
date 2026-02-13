@@ -141,7 +141,7 @@ public class EventosController(
     public async Task<IActionResult> Update(int id, [FromBody] EventoUpdateDto dto)
     {
         var idUserAuth = User.FindFirst("id")?.Value ?? "0";
-
+        
         var result = await _eventoService.Update(id, dto, idUserAuth);
 
         if (result.Data == null)
@@ -211,6 +211,17 @@ public class EventosController(
 
         return Ok(result);
         */
+    }
+
+    [HttpDelete("{id:int}"), Authorize]
+    public async Task<IActionResult> Delete(int id) { 
+        var idUserAuth = User.FindFirst("id")?.Value ?? "0";
+        var result = await _eventoService.Delete(id, idUserAuth);
+        if (!result.Success)
+        {
+            return BadRequest(new { message = result.Message });
+        }
+        return Ok(result);
     }
 
     [HttpPut("estatus/{id:int}"), Authorize]
