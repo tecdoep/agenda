@@ -1,5 +1,4 @@
-﻿using Agenda.Core.Dtos;
-using Agenda.Core.Interfaces.Repository;
+﻿using Agenda.Core.Interfaces.Repository;
 using Agenda.Core.Models;
 using Agenda.Db.Interfaces.DB;
 
@@ -22,19 +21,19 @@ public class EventoGestionRepository(IDatabaseService db, IDatabaseGestionServic
         return eventosGestion;
     }
 
-    public async Task<List<int?>> SetAgendaGestion(EventoCreateDto dto)
+    public async Task<List<int>> SetAgendaGestion(Evento evento)
     {
-        var newAgendaIds = new List<int?>();
+        var newAgendaIds = new List<int>();
 
-        foreach (var func in dto.FuncionariosGestionIds)
+        foreach (var func in evento.FuncionariosGestionIds)
         {
             var funcParams = new Dictionary<string, object>
                 {
-                    { "@titulo", dto.NombreEvento },
-                    { "@fInicio", dto.Fecha },
-                    { "@fFin", dto.Fin},
-                    { "@descripcion", dto.Observaciones ?? "" },
-                    { "@color", dto.Color },
+                    { "@titulo", evento.nombre_evento },
+                    { "@fInicio", evento.fecha },
+                    { "@fFin", evento.fin},
+                    { "@descripcion",evento.Instruccion ?? "" },
+                    { "@color", evento.color},
                     { "@idFun", func }
 
                 };
@@ -54,7 +53,7 @@ public class EventoGestionRepository(IDatabaseService db, IDatabaseGestionServic
     /// <summary>
     /// Asigna múltiples usuarios a un funcionario (SIN SQL Injection)
     /// </summary>
-    public async Task<TransactionEN> SetFuncionariosGestion(int eventoId, List<int> funcionariosIds, List<int?> agendaGestionIds)
+    public async Task<TransactionEN> SetFuncionariosGestion(int eventoId, List<int> funcionariosIds, List<int> agendaGestionIds)
     {
         var gestionQuery = new System.Text.StringBuilder();
         var gestionParams = new Dictionary<string, object> { { "@evento_id", eventoId } };
@@ -89,18 +88,19 @@ public class EventoGestionRepository(IDatabaseService db, IDatabaseGestionServic
             DELETE FROM P_Agenda WHERE idEvento=@agenda_id{i});");
             gestionParams[$"@agenda_id{i}"] = agendaIds[i]!;
         }
-        await _db.ExecuteIUD(gestionQuery.ToString(), gestionParams, false, false);
+        await _dbGestion.ExecuteIUD(gestionQuery.ToString(), gestionParams, false, false);
     }
     /// <summary>
     /// Elimina todas las asignaciones de funcionarios de un usuario
     /// </summary>
-    public async Task DeleteFuncionariosByEvent(int eventoId)
+    public async Task<TransactionEN> DeleteFuncionariosByEvent(int eventoId)
     {
         var parameters = new Dictionary<string, object> { { "@eventoId", eventoId } };
 
-        await _db.ExecuteIUD(
+        var result = await _db.ExecuteIUD(
             "DELETE FROM Evento_Gestion WHERE evento_id = @eventoId",
             parameters, false, false);
+        return result;
     }
 
     public async Task<List<EventoGestion>> GetGestionByEvent(int id_evento)

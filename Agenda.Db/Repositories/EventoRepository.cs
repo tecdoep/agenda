@@ -104,7 +104,7 @@ public class EventoRepository(IDatabaseService db, IDatabaseGestionService dbGes
         instruccion
         from TB_EVENTO        
         where 
-        fecha >= CAST(GETDATE() AS DATE)  AND fecha <= DATEADD(day, 2, CAST(GETDATE() AS DATE))
+        fecha >= CAST(GETDATE() AS DATE)  AND fecha <= DATEADD(day, 3, CAST(GETDATE() AS DATE))
         and funcionario in(select funcionario_id from R_FuncionarioUsuario where user_id=@idUserAuth)", Params, false);
     }
 
@@ -301,6 +301,17 @@ public class EventoRepository(IDatabaseService db, IDatabaseGestionService dbGes
 
         return updateEvento;
         */
+    }
+
+    public async Task<TransactionEN> Delete(int idEvento)
+    {
+        var Params = new Dictionary<string, object>
+        {
+            { "@idEvento", idEvento }
+        };
+        return await _db.ExecuteIUD(@"
+            delete from TB_EVENTO 
+            where id_evento=@idEvento", Params, true, false);
     }
 
     public async Task<IEnumerable<Evento>> GetFiltered(
