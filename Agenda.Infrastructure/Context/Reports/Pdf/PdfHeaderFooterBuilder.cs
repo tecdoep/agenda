@@ -18,7 +18,7 @@ public static class PdfHeaderFooterBuilder
     {
         string fontPath = Path.Combine(Environment.CurrentDirectory, "Files", "Fonts", "GandhiSerif-Italic.otf");
         PdfFont gandhiSerifFont = PdfFontFactory.CreateFont(fontPath);
-        string leyendaText = "\"2025, Año de Rosario Castellanos Figueroa\"";
+        string leyendaText = "2026, \"Año de Jaime Sabines Gutiérrez\"";
 
         float[] widths = { 100f };
         Table leyendaTable = new Table(UnitValue.CreatePercentArray(widths)).UseAllAvailableWidth();
@@ -63,10 +63,10 @@ public static class PdfHeaderFooterBuilder
         float[] widths = { 30f, 40f, 30f };
         var imagesTable = new Table(UnitValue.CreatePercentArray(widths)).UseAllAvailableWidth();
 
-        string logo1Path = Path.Combine(Environment.CurrentDirectory, "Files", "Images", "head.jpg");
-        string logo2Path = Path.Combine(Environment.CurrentDirectory, "Files", "Images", "chiapas.png");
+        string logo1Path = Path.Combine(Environment.CurrentDirectory, "Files", "Images", "chiapas.png");
+        string logo2Path = Path.Combine(Environment.CurrentDirectory, "Files", "Images", "dif.png");
 
-        var logo1 = new Image(iText.IO.Image.ImageDataFactory.Create(logo1Path)).SetAutoScale(true);
+        var logo1 = new Image(iText.IO.Image.ImageDataFactory.Create(logo1Path)).ScaleToFit(98f,98f);
         var logo2 = new Image(iText.IO.Image.ImageDataFactory.Create(logo2Path)).SetAutoScale(true);
 
         Cell cellLogoDif = new Cell()

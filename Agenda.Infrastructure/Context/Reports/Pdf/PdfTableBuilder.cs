@@ -3,6 +3,7 @@ using Agenda.Core.Interfaces.Reports;
 using Agenda.Core.Models;
 using Agenda.Core.Reports.Strategies;
 using Agenda.Infrastructure.Mappers;
+using DocumentFormat.OpenXml.Presentation;
 using iText.IO.Font.Constants;
 using iText.Kernel.Font;
 using iText.Kernel.Pdf;
@@ -10,6 +11,7 @@ using iText.Kernel.Pdf.Event;
 using iText.Layout;
 using iText.Layout.Element;
 using iText.Layout.Properties;
+using Text = iText.Layout.Element.Text;
 
 namespace Agenda.Infrastructure.Context.Reports.Pdf;
 
@@ -113,17 +115,48 @@ public class PdfTableBuilder
         {
             var alignment = strategy.GetColumnHorizontalAlignment(i);
 
+            if (strategy.ShouldShowMunicipio(i))
+            {
+                var municipio = evento.Municipio?.municipio ?? "";
+                if (!string.IsNullOrEmpty(municipio))
+                {                    
+                    var paragraph = new Paragraph()
+                        .SetTextAlignment(alignment.ToPdfTextAlignment())
+                        .SetMultipliedLeading(1.0f);
+                    
+                    if (!string.IsNullOrEmpty(cellData[i]))
+                    {
+                        paragraph.Add(new Text(cellData[i]));
+                        paragraph.Add(new Text("\n"));
+                    }
+                    var boldFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD);
+                    paragraph.Add(new Text(municipio).SetFont(boldFont).SetFontSize(9));
+
+                    var cellConcat = new Cell()
+                        .Add(paragraph)
+                        .SetTextAlignment(TextAlignment.LEFT)
+                        .SetPadding(4)
+                        .SetVerticalAlignment(iText.Layout.Properties.VerticalAlignment.MIDDLE)
+                        .SetBorderBottom(new iText.Layout.Borders.SolidBorder(PdfDocumentConfigurator.BorderColor, 0.5f))
+                        .SetBorderLeft(new iText.Layout.Borders.SolidBorder(PdfDocumentConfigurator.BorderColor, 0.5f))
+                        .SetBorderRight(new iText.Layout.Borders.SolidBorder(PdfDocumentConfigurator.BorderColor, 0.5f));
+
+                    table.AddCell(cellConcat);
+                    continue;
+                }
+            }
+
             var cell = new Cell()
-                .Add(new Paragraph(cellData[i] ?? "")
-                    .SetTextAlignment(alignment.ToPdfTextAlignment())
-                    .SetMultipliedLeading(1.0f)
-                 )
-                .SetTextAlignment(TextAlignment.LEFT)
-                .SetPadding(4)
-                .SetVerticalAlignment(iText.Layout.Properties.VerticalAlignment.MIDDLE)
-                .SetBorderBottom(new iText.Layout.Borders.SolidBorder(PdfDocumentConfigurator.BorderColor, 0.5f))
-                .SetBorderLeft(new iText.Layout.Borders.SolidBorder(PdfDocumentConfigurator.BorderColor, 0.5f))
-                .SetBorderRight(new iText.Layout.Borders.SolidBorder(PdfDocumentConfigurator.BorderColor, 0.5f));
+            .Add(new Paragraph(cellData[i] ?? "")
+                .SetTextAlignment(alignment.ToPdfTextAlignment())
+                .SetMultipliedLeading(1.0f)
+                )
+            .SetTextAlignment(TextAlignment.LEFT)
+            .SetPadding(4)
+            .SetVerticalAlignment(iText.Layout.Properties.VerticalAlignment.MIDDLE)
+            .SetBorderBottom(new iText.Layout.Borders.SolidBorder(PdfDocumentConfigurator.BorderColor, 0.5f))
+            .SetBorderLeft(new iText.Layout.Borders.SolidBorder(PdfDocumentConfigurator.BorderColor, 0.5f))
+            .SetBorderRight(new iText.Layout.Borders.SolidBorder(PdfDocumentConfigurator.BorderColor, 0.5f));
 
             table.AddCell(cell);
         }

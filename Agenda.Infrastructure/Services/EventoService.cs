@@ -35,7 +35,7 @@ public class EventoService(
         var eventosShared = await _repositoryManager.EventoSharedRepository.GetByUserAndDate(userId);
         var allEventos = eventsOwner.Concat(eventosShared);
 
-        var eventosConRelaciones = await LoadRelationShips([..allEventos]);
+        var eventosConRelaciones = await LoadRelationShips([.. allEventos]);
 
         return eventosConRelaciones;
     }
@@ -77,7 +77,7 @@ public class EventoService(
         {
             try
             {
-                var agendaIds = await _repositoryManager.EventoGestionRepository.SetAgendaGestion(dto);
+                var agendaIds = await _repositoryManager.EventoGestionRepository.SetAgendaGestion(evento) ?? [];
                 await _repositoryManager.EventoGestionRepository.SetFuncionariosGestion(
                     result.Id,
                     dto.FuncionariosGestionIds,
@@ -116,7 +116,7 @@ public class EventoService(
                 Id = eventoId
             };
         }
-
+        dto.IdEvento = eventoExist.id_evento;
         var evento = dto.ToModel();
 
         var result = await _repositoryManager.EventoRepository.Update(evento, eventoExist);
@@ -132,19 +132,16 @@ public class EventoService(
             };
         }
 
-        if (dto.FuncionariosGestionIds.Count != 0)
-        {
-            try
-            {
-                await ActualizarFuncionariosGestion(eventoId, dto.FuncionariosGestionIds);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error al actualizar funcionarios de gestión para evento {EventoId}", eventoId);
-            }
-        }
 
-        await EnviarNotificacionEventoActualizado(eventoId, evento);
+        try
+        {
+            await ActualizarFuncionariosGestion(evento, dto.FuncionariosGestionIds);
+            await EnviarNotificacionEventoActualizado(eventoId, evento);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al actualizar funcionarios de gestión para evento {EventoId}", eventoId);
+        }
 
         var eventoActualizado = await GetById(eventoId, userId);
 
@@ -155,6 +152,32 @@ public class EventoService(
             Id = eventoId,
             Data = eventoActualizado
         };
+    }
+
+    public async Task<TransactionEN> Delete(int eventoId, string userId)
+    {
+        var eventoExist = await _repositoryManager.EventoRepository.GetById(eventoId, userId);
+        if (eventoExist == null)
+        {
+            _logger.LogWarning("Intento de eliminar evento inexistente {EventoId} por usuario {UserId}", eventoId, userId);
+            return new TransactionEN { Message = "Evento no encontrado", Success = false, Id = eventoId };
+        }
+        var resultGestion = await _repositoryManager.EventoGestionRepository.DeleteFuncionariosByEvent(eventoId);
+
+        if (!resultGestion.Success)
+        {
+            _logger.LogError("Error al eliminar funcionarios de gestión para evento {EventoId}: {Message}", eventoId, resultGestion.Message);
+            return new TransactionEN { Message = resultGestion.Message, Success = false, Id = eventoId };
+        }
+
+        var result = await _repositoryManager.EventoRepository.Delete(eventoId);
+
+        if (!result.Success)
+        {
+            _logger.LogError("Error al eliminar evento {EventoId}: {Message}", eventoId, result.Message);
+            return new TransactionEN { Message = result.Message, Success = false, Id = eventoId };
+        }
+        return new TransactionEN { Message = "Evento eliminado correctamente", Success = true, Id = eventoId };
     }
 
     public async Task<TransactionEN> UpdateEstatus(int idEstatus, string idUsuario, EstatusUpdateDto eventos)
@@ -332,9 +355,9 @@ public class EventoService(
     /// <summary>
     /// Actualiza los funcionarios de gestión de un evento
     /// </summary>
-    private async Task ActualizarFuncionariosGestion(int eventoId, List<int> nuevosFuncionariosIds)
+    private async Task ActualizarFuncionariosGestion(Evento evento, List<int> nuevosFuncionariosIds)
     {
-        var funcionariosActuales = await _repositoryManager.EventoGestionRepository.GetFuncionariosByEvent(eventoId);
+        var funcionariosActuales = await _repositoryManager.EventoGestionRepository.GetFuncionariosByEvent(evento.id_evento);
 
         var funcionariosActualesIds = funcionariosActuales
             .Select(uf => uf.FuncionarioId)
@@ -352,17 +375,18 @@ public class EventoService(
         {
             _logger.LogDebug(
                 "Actualizando funcionarios de gestión para evento {EventoId}: {OldCount} -> {NewCount}",
-                eventoId, funcionariosActualesIds.Count, ordenadosNuevos.Count);
+                evento.id_evento, funcionariosActualesIds.Count, ordenadosNuevos.Count);
 
             await _repositoryManager.EventoGestionRepository.DeleteAgendaGestion(agendaIds);
-            await _repositoryManager.EventoGestionRepository.DeleteFuncionariosByEvent(eventoId);
+            await _repositoryManager.EventoGestionRepository.DeleteFuncionariosByEvent(evento.id_evento);
 
             if (ordenadosNuevos.Count != 0)
             {
+                var agendaIdsNew = await _repositoryManager.EventoGestionRepository.SetAgendaGestion(evento);
                 await _repositoryManager.EventoGestionRepository.SetFuncionariosGestion(
-                    eventoId,
+                    evento.id_evento,
                     ordenadosNuevos,
-                    agendaIds);
+                    agendaIdsNew);
             }
         }
     }
@@ -375,6 +399,8 @@ public class EventoService(
     {
         try
         {
+            var vestimentaCat = await _repositoryManager.TipoVestimentaRepository.GetById(evento.tipo_vestimenta ?? 0);
+            evento.vestimenta = vestimentaCat?.tipo_vestimenta ?? "";
             await _notificationService.NotificarEventoCreado(eventoId, evento);
 
             _logger.LogInformation("Notificación de evento creado enviada: {EventoId}", eventoId);
@@ -387,8 +413,11 @@ public class EventoService(
 
     private async Task EnviarNotificacionEventoActualizado(int eventoId, Evento evento)
     {
+
         try
         {
+            var vestimentaCat = await _repositoryManager.TipoVestimentaRepository.GetById(evento.tipo_vestimenta ?? 0);
+            evento.vestimenta = vestimentaCat?.tipo_vestimenta ?? "";
             await _notificationService.NotificarEventoActualizado(eventoId, evento);
 
             _logger.LogInformation("Notificación de evento actualizado enviada: {EventoId}", eventoId);

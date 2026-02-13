@@ -296,6 +296,11 @@ public class EventoNotificationService(
                 <span class='label'>Observaciones</span>
                 <span class='value'>{System.Security.SecurityElement.Escape(evento.observaciones)}</span>
             </div>" : "")}
+            {(!string.IsNullOrEmpty(evento.Instruccion) ? $@"
+            <div class='field'>
+                <span class='label'>Instrucción</span>
+                <span class='value'>{System.Security.SecurityElement.Escape(evento.Instruccion)}</span>
+            </div>" : "")}
         </div>
         <div class='footer'>
             <p><strong>Sistema de Agenda</strong></p>

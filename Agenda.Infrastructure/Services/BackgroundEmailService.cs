@@ -5,9 +5,9 @@ using System.Threading.Channels;
 
 namespace Agenda.Infrastructure.Services;
 
-/// <summary>
+/// 
 /// Servicio para encolar correos que serán procesados en segundo plano
-/// </summary>
+/// 
 public class BackgroundEmailService(ILogger<BackgroundEmailService> logger) : IBackgroundEmailService
 {
     private readonly ILogger<BackgroundEmailService> _logger = logger;
@@ -19,11 +19,7 @@ public class BackgroundEmailService(ILogger<BackgroundEmailService> logger) : IB
 
     public void QueueEmail(EmailMessage message)
     {
-        if (message == null)
-        {
-            throw new ArgumentNullException(nameof(message));
-        }
-        // Intenta escribir en el canal de forma asíncrona
+        ArgumentNullException.ThrowIfNull(message);        
         var written = _emailQueue.Writer.TryWrite(message);
 
         if (written)
