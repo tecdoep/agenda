@@ -18,6 +18,7 @@ import { useLocationData } from "@/hooks/useLocationData";
 import { type Event } from "@/types/EventoModel";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
+import type { AxiosError } from "axios";
 import {
   Calendar,
   Loader,
@@ -47,9 +48,7 @@ const eventSchema = z
     Fin: z.string().min(1, "La fecha es requerida"),
     Lugar: z.string().min(1, "El lugar es requerido"),
     NombreContacto: z.string().min(1, "El nombre del contacto es requerido"),
-    TelContacto: z
-      .string()
-      .length(10, "El teléfono es requerido de 10 digitos"),
+    TelContacto: z.string(),
     NoAsistentes: z
       .number()
       .min(0, "El número de asistentes debe ser mayor o igual a 0"),
@@ -57,9 +56,7 @@ const eventSchema = z
     IdMunicipio: z.number().min(1, "Selecciona un municipio"),
     IdLocalidad: z.number(),
     IdFuncionario: z.number().min(1, "El funcionario es requerido"),
-    TelFuncionario: z
-      .string()
-      .length(10, "El teléfono del funcionario es requerido de 10 digitos"),
+    TelFuncionario: z.string(),
     IdTipoVestimenta: z.number().min(1, "El tipo de vestimenta es requerido"),
     Observaciones: z.string(),
     Instruccion: z
@@ -114,6 +111,11 @@ export function EventDialogImproved({
   const userId = claims?.find((c) => c.key === "id")?.value;
   const [loading, setLoading] = useState(false);
   const [errorServer, setErrorServer] = useState<string | null>(null);
+  const [selectedEstado, setSelectedEstado] = useState<number>(
+    event?.idEstado || 7,
+  );
+  const [activeTab, setActiveTab] = useState("basic");
+
   const finDate = useMemo(() => date || new Date(), [date]);
   finDate.setMinutes(finDate.getMinutes() + 30);
 
@@ -123,7 +125,7 @@ export function EventDialogImproved({
     funcionariosGestion,
     funcionariosAuth,
     tipoVestimenta,
-  } = useLocationData(Number(event?.idEstado) || 7);
+  } = useLocationData(selectedEstado);
 
   const {
     register,
@@ -131,6 +133,7 @@ export function EventDialogImproved({
     control,
     formState: { errors },
     reset,
+    watch,
   } = useForm<EventFormData>({
     resolver: zodResolver(eventSchema),
     mode: "onChange",
@@ -154,6 +157,50 @@ export function EventDialogImproved({
       FuncionariosGestionIds: [],
     },
   });
+
+  const watchEstado = watch("IdEstado");
+
+  useEffect(() => {
+    if (watchEstado) {
+      setSelectedEstado(watchEstado);
+    }
+  }, [watchEstado]);
+
+  useEffect(() => {
+    if (Object.keys(errors).length > 0) {
+      const errorFields = Object.keys(errors);
+      const basicFields = [
+        "NombreEvento",
+        "Fecha",
+        "Fin",
+        "Lugar",
+        "IdEstado",
+        "IdMunicipio",
+        "NoAsistentes",
+        "Color",
+      ];
+      const contactFields = [
+        "NombreContacto",
+        "TelContacto",
+        "IdFuncionario",
+        "TelFuncionario",
+        "IdTipoVestimenta",
+      ];
+
+      const advancedFields = [
+        "Observaciones",
+        "Instruccion",
+        "FuncionariosGestionIds",
+      ];
+      if (errorFields.some((field) => basicFields.includes(field))) {
+        setActiveTab("basic");
+      } else if (errorFields.some((field) => contactFields.includes(field))) {
+        setActiveTab("contact");
+      } else if (errorFields.some((field) => advancedFields.includes(field))) {
+        setActiveTab("advanced");
+      }
+    }
+  }, [errors]);
 
   useEffect(() => {
     if (open) {
@@ -207,9 +254,19 @@ export function EventDialogImproved({
       onOpenChange(false);
       reset();
       onSuccess();
-    } catch (error) {
-      setErrorServer("Error al guardar el evento");
-      console.error("Error al guardar el evento:", error);
+    } catch (error: unknown) {
+      const axiosError = error as AxiosError<{
+        errors: Record<string, string[]>;
+      }>;
+      const errorsMesages = Object.entries(
+        axiosError.response?.data?.errors || {},
+      ).map(([, mensajes]) => {
+        return (mensajes as string[])[0];
+      });
+      setErrorServer(`Error al guardar el evento: ${errorsMesages.join(", ")}`);
+      console.error(
+        "Error al guardar el evento del lado del servidor:" + errorsMesages,
+      );
     } finally {
       setLoading(false);
     }
@@ -317,19 +374,24 @@ export function EventDialogImproved({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="!max-w-4xl flex flex-col max-h-[90vh] overflow-hidden">
-        <DialogHeader className="contents space-y-0 text-left flex-shrink-0">
-          <DialogTitle className="flex items-center gap-2 text-xl">
+      <DialogContent className="!max-w-4xl flex flex-col max-h-[80vh] overflow-hidden pb-4 pt-0 pl-0 pr-0">
+        <DialogHeader className=" space-y-0 text-left flex-shrink-0 p-4 rounded-t-lg  ">
+          <DialogTitle className="flex items-center gap-2 text-xl ">
             <Calendar className="h-5 w-5 text-primary" />
             {event ? "Editar Evento" : "Nuevo Evento"}
           </DialogTitle>
         </DialogHeader>
-        <div className="flex-1 overflow-y-auto min-h-0">
+        <div className="flex-1 overflow-y-auto min-h-0 pl-4 pr-4">
           {errorServer && (
             <p className="ext-sm text-red-500 font-medium">{errorServer}</p>
           )}
           <form onSubmit={handleSubmit(onSubmit)}>
-            <Tabs defaultValue="basic" className="w-full">
+            <Tabs
+              value={activeTab}
+              onValueChange={setActiveTab}
+              defaultValue="basic"
+              className="w-full mt-0"
+            >
               <TabsList className="grid w-full grid-cols-3 h-12 bg-slate-300">
                 <TabsTrigger
                   value="basic"
@@ -774,7 +836,7 @@ export function EventDialogImproved({
             </Tabs>
           </form>
         </div>
-        <DialogFooter className="flex-shrink-0 flex-row items-center justify-end border-t pt-3  bg-background">
+        <DialogFooter className="flex-shrink-0 flex-row items-center justify-end border-t p-3  bg-background">
           <DialogClose asChild>
             <Button
               type="button"

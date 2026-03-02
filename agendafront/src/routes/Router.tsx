@@ -1,15 +1,19 @@
 import { AdminRoute } from "@/components/AdminRoute";
 import BlankLayout from "@/components/BlankLayout";
 import Layout from "@/components/Layout";
-import Auth from "@/pages/Auth";
-import CalendarPage from "@/pages/CalendarPage";
-import Dashboard from "@/pages/Dashboard";
-import Profile from "@/pages/Profile";
-import Search from "@/pages/Search";
-import Users from "@/pages/Users";
-import Error from "@/security/Error";
+import { LazyRoute } from "@/components/LazyRoute";
+
 import ProtectedRoutes from "@/security/ProtectedRoutes";
+import { lazy } from "react";
 import { createBrowserRouter, Navigate } from "react-router";
+
+const Auth = lazy(() => import("@/pages/Auth"));
+const Dashboard = lazy(() => import("@/pages/Dashboard"));
+const CalendarPage = lazy(() => import("@/pages/CalendarPage"));
+const Search = lazy(() => import("@/pages/Search"));
+const Profile = lazy(() => import("@/pages/Profile"));
+const Users = lazy(() => import("@/pages/Users"));
+const Error = lazy(() => import("@/security/Error"));
 
 const Router = [
   {
@@ -20,8 +24,22 @@ const Router = [
     path: "/auth",
     element: <BlankLayout />,
     children: [
-      { path: "", element: <Auth /> },
-      { path: "404", element: <Error /> },
+      {
+        path: "",
+        element: (
+          <LazyRoute>
+            <Auth />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: "404",
+        element: (
+          <LazyRoute>
+            <Error />
+          </LazyRoute>
+        ),
+      },
     ],
   },
   {
@@ -31,16 +49,46 @@ const Router = [
         path: "/",
         element: <Layout />,
         children: [
-          { path: "dashboard", element: <Dashboard /> },
-          { path: "calendar", element: <CalendarPage /> },
-          { path: "search", element: <Search /> },
-          { path: "profile", element: <Profile /> },
+          {
+            path: "dashboard",
+            element: (
+              <LazyRoute>
+                <Dashboard />
+              </LazyRoute>
+            ),
+          },
+          {
+            path: "calendar",
+            element: (
+              <LazyRoute>
+                <CalendarPage />
+              </LazyRoute>
+            ),
+          },
+          {
+            path: "search",
+            element: (
+              <LazyRoute>
+                <Search />
+              </LazyRoute>
+            ),
+          },
+          {
+            path: "profile",
+            element: (
+              <LazyRoute>
+                <Profile />
+              </LazyRoute>
+            ),
+          },
           {
             path: "users",
             element: (
-              <AdminRoute>
-                <Users />
-              </AdminRoute>
+              <LazyRoute>
+                <AdminRoute>
+                  <Users />
+                </AdminRoute>
+              </LazyRoute>
             ),
           },
         ],

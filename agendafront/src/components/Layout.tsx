@@ -38,7 +38,7 @@ const Layout: FC = () => {
           <MobileHeader />
           <main className="flex-1 overflow-auto relative bg-[rgb(248,250,252)]/30">
             <PageTransition key={location.pathname}>
-              <div className="min-h-full ">
+              <div className="min-h-full bg-muted ">
                 <Outlet />
               </div>
             </PageTransition>

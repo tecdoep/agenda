@@ -75,13 +75,17 @@ const monthNames = [
 
 export default function Search() {
   const queryClient = useQueryClient();
-  const { estados, municipios, funcionarios } = useLocationData(7);
+  const {
+    estados,
+    municipios,
+    funcionariosAuth: funcionarios,
+  } = useLocationData();
   const [filteredEvents, setFilteredEvents] = useState<Event[]>([]);
   const [searchText, setSearchText] = useState("");
   const [startDate, setStartDate] = useState<Date | undefined>();
   const [endDate, setEndDate] = useState<Date | undefined>();
   const [selectedMunicipios, setSelectedMunicipios] = useState<string[]>([]);
-  const [selectedEstado, setSelectedEstado] = useState<string>("7");
+  const [selectedEstado, setSelectedEstado] = useState<string>("");
   const [selectedFuncionarios, setSelectedFuncionarios] = useState<string[]>(
     [],
   );
@@ -128,7 +132,7 @@ export default function Search() {
     }
 
     // Filtrar por estado
-    if (selectedEstado && selectedEstado !== "7") {
+    if (selectedEstado) {
       filtered = filtered.filter(
         (event) => event.idEstado?.toString() === selectedEstado,
       );
@@ -223,7 +227,7 @@ export default function Search() {
     setStartDate(undefined);
     setEndDate(undefined);
     setSelectedMunicipios([]);
-    setSelectedEstado("7");
+    setSelectedEstado("");
     setSelectedFuncionarios([]);
     setSelectedEvents(new Set());
   };
@@ -413,7 +417,6 @@ export default function Search() {
                 searchPlaceholder="Escribir para buscar..."
                 showBadges={false}
                 maxLabels={5}
-                selectAll={true}
                 value={selectedFuncionarios}
                 onChange={setSelectedFuncionarios}
               />
