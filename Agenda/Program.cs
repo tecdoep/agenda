@@ -1,21 +1,19 @@
 using Agenda.Core.Interfaces.Reports;
 using Agenda.Core.Interfaces.Repository;
 using Agenda.Core.Interfaces.Service;
+using Agenda.Core.Models;
 using Agenda.Db.Context;
-using Agenda.Db.Repositories;
 using Agenda.Db.Interfaces.DB;
-using Agenda.Infrastructure.Services;
+using Agenda.Db.Repositories;
 using Agenda.Infrastructure.BackgroundServices;
 using Agenda.Infrastructure.Context.Reports;
-
-
+using Agenda.Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Serilog;
 using System.Text;
-using Agenda.Core.Models;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -170,8 +168,8 @@ app.UseExceptionHandler(appError =>
 app.UseSwagger();
 app.UseSwaggerUI(options =>
 {
-    //options.SwaggerEndpoint("/agenda_backend/swagger/v1/swagger.json", "v1");
-    options.SwaggerEndpoint("/swagger/v1/swagger.json", "v1");
+    options.SwaggerEndpoint("/agenda_prod/swagger/v1/swagger.json", "v1");
+    // options.SwaggerEndpoint("/swagger/v1/swagger.json", "v1");
     options.ConfigObject.Filter = "true";
 });
 //}
