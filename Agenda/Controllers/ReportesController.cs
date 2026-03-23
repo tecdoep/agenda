@@ -1,4 +1,4 @@
-﻿using Agenda.Core.Dtos;
+﻿using Agenda.Core.Dtos.Reporte;
 using Agenda.Core.Interfaces.Reports;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

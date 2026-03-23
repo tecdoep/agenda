@@ -1,4 +1,5 @@
-﻿using Agenda.Core.Dtos;
+﻿using Agenda.Core.Dtos.Estatus;
+using Agenda.Core.Dtos.Evento;
 using Agenda.Core.Extensions;
 using Agenda.Core.Interfaces.Repository;
 using Agenda.Core.Interfaces.Service;
@@ -40,9 +41,44 @@ public class EventoService(
         return eventosConRelaciones;
     }
 
+    public async Task<IEnumerable<EventoConEstatusSeguimientosDto>> LoadByFunSeguimiento(string userId)
+    {
+        var eventosConRelaciones = new List<EventoConEstatusSeguimientosDto>();
+        var eventsOwner = await _repositoryManager.EventoRepository.GetByFunSeguimiento(userId);
+        var estatusDefault = await _repositoryManager.EstatusRepository.GetById(1);
+
+        foreach (var evento in eventsOwner)
+        {
+            await LoadEventRelationShip(evento);
+            var estatusSeguimiento = await LoadEstatusSeguimiento(evento.id_evento);
+            var eventoConEstatus = evento.ToEventoConEstatusSeguimientosDto(
+                estatusSeguimiento, 
+                estatusDefault);
+
+            eventosConRelaciones.Add(eventoConEstatus);
+        }
+
+        return eventosConRelaciones;
+    }
+
     public async Task<EventoResponseDto?> GetById(int eventoId, string userId)
     {
         var evento = await _repositoryManager.EventoRepository.GetById(eventoId, userId);
+
+        if (evento == null)
+        {
+            _logger.LogWarning("Evento {EventoId} no encontrado para usuario {UserId}", eventoId, userId);
+            return null;
+        }
+
+        await LoadEventRelationShip(evento);
+
+        return evento.ToResponseDto();
+    }
+
+    public async Task<EventoResponseDto?> GetByIdFunSeguimiento(int eventoId, string userId)
+    {
+        var evento = await _repositoryManager.EventoRepository.GetByIdFunSeguimiento(eventoId, userId);
 
         if (evento == null)
         {
@@ -281,6 +317,7 @@ public class EventoService(
     private async Task LoadEventRelationShip(Evento evento)
     {
         var FuncionarioTask = _repositoryManager.FuncionarioRepository.GetById(evento.funcionario_id);
+        var FuncionarioSeguimientoTask = _repositoryManager.FuncionarioRepository.GetById(evento.idFunSeguimiento ?? 0);
         var EstadoTask = _repositoryManager.EstadoRepository.GetById(evento.idEstado);
         var MunicipioTask = _repositoryManager.MunicipioRepository.GetById(evento.idMpio);
         var EventosGestionTask = _repositoryManager.EventoGestionRepository.GetGestionByEvent(evento.id_evento);
@@ -288,16 +325,24 @@ public class EventoService(
 
         await Task.WhenAll(
             FuncionarioTask,
+            FuncionarioSeguimientoTask,
             EstadoTask,
             MunicipioTask,
             EventosGestionTask,
             EstusTask);
 
         evento.Funcionario = await FuncionarioTask;
+        evento.FuncionarioSeguimiento = await FuncionarioSeguimientoTask;
         evento.Estado = await EstadoTask;
         evento.Municipio = await MunicipioTask;
         evento.EventosGestion = await EventosGestionTask;
         evento.Estatus = await EstusTask;
+    }
+
+    private async Task<Estatus?> LoadEstatusSeguimiento(int evento_id)
+    {
+        var EstusTask = await _repositoryManager.SeguimientoRepository.GetEstatusSegumientoByIdEvento(evento_id);
+        return EstusTask;
     }
 
 

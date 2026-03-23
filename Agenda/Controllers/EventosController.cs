@@ -1,4 +1,5 @@
-﻿using Agenda.Core.Dtos;
+﻿using Agenda.Core.Dtos.Estatus;
+using Agenda.Core.Dtos.Evento;
 using Agenda.Core.Interfaces.Service;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -276,4 +277,21 @@ public class EventosController(
         return Ok(new TransactionEN { Message = "Estatus Actualizado con éxito", Success = true, Id = 0 });*/
     }
 
+    /*
+    [HttpGet("{id:int}/seguimiento")]
+    public async Task<IActionResult> DetalleSeguimiento(int id)
+    {
+        var idUserAuth = User.FindFirst("id")?.Value ?? "";
+
+        var evento = await _eventoService.GetById(id, idUserAuth);
+
+        if (evento == null)
+        {
+            return NotFound();
+        }
+
+        return Ok(evento);
+
+    }
+    */
 }
