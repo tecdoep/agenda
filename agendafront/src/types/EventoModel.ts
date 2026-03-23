@@ -26,6 +26,7 @@ interface Event {
   nombreMunicipio: string;
   idLocalidad: number;
   idFuncionario: number;
+  idFunSeguimiento?: number;
   nombreFuncionario: string;
   telFuncionario: string;
   idTipoVestimenta: number;
@@ -40,5 +41,45 @@ interface Event {
   tipoEvento: TIPOEVENTO;
 }
 
+export interface EventSeguimiento extends Event {
+  idEstatusSeguimiento: number;
+  nombreEstatusSeguimiento: string;
+}
+
+export interface Seguimiento extends Event {
+  seguimientos: [
+    {
+      id?: number;
+      estatus_Id?: string;
+      estatus?: string;
+      acuerdos: string;
+      resultados: string;
+      observaciones: string;
+      seguimientoApoyo: [SeguimientoApoyo];
+      seguimientoPersona: [TipoPersona];
+      imagenes: [string];
+    },
+  ];
+}
+
+interface SeguimientoApoyo {
+  hombres: number;
+  mujeres: number;
+  otros: number;
+  totalApoyos: number;
+  nombre: string;
+  id: number;
+}
+
+interface TipoApoyo {
+  id: number;
+  nombre: string;
+}
+
+interface TipoPersona {
+  id: number;
+  nombre: string;
+}
+
 export { TIPOEVENTO };
-export type { Event };
+export type { Event, SeguimientoApoyo, TipoApoyo, TipoPersona };

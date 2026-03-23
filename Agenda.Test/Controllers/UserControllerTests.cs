@@ -1,8 +1,10 @@
 using Agenda.Controllers;
 using Agenda.Core.Dtos;
+using Agenda.Core.Dtos.Usuario;
 using Agenda.Core.Interfaces.Repository;
 using Agenda.Core.Interfaces.Service;
 using Agenda.Core.Models;
+using Agenda.Infrastructure.Dtos.Usuario;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;

@@ -14,6 +14,9 @@ public class RepositoryManager(
     IUsuarioFuncionarioRepository usuarioFuncionarioRepository,
     IEventoGestionRepository eventoGestionRepository,
     IRepository<Estatus> estatusRepository,
+    ISeguimientoRepository seguimientoRepository,
+    IRepository<TipoApoyo> tipoApoyoRepository,
+    IRepository<TipoPersona> tipoPersonaRepository,
     IEventosSharedRepository eventoSharedRepository
 ) : IDbRepositoryManager, IDisposable
 {
@@ -28,8 +31,10 @@ public class RepositoryManager(
     public IRepository<TipoVestimenta> TipoVestimentaRepository { get; } = tipoVestimentaRepository;
     public IUsuarioFuncionarioRepository UsuarioFuncionarioRepository { get; } = usuarioFuncionarioRepository;
     public IEventoGestionRepository EventoGestionRepository { get; } = eventoGestionRepository;
-
     public IRepository<Estatus> EstatusRepository { get; } = estatusRepository;
+    public ISeguimientoRepository SeguimientoRepository { get; } = seguimientoRepository;
+    public IRepository<TipoApoyo> TipoApoyoRepository { get; } = tipoApoyoRepository;
+    public IRepository<TipoPersona> TipoPersonaRepository { get; } = tipoPersonaRepository;
     public IEventosSharedRepository EventoSharedRepository { get; } = eventoSharedRepository;
 
 

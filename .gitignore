@@ -472,4 +472,6 @@ obj/
 /packages/
 riderModule.iml
 /_ReSharper.Caches/```
+uploads/*
+appsettings.json
 .vs/

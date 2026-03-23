@@ -85,7 +85,7 @@ export function MultiSelectCombobox({
 
   const filteredOptions = React.useMemo(() => {
     return options.filter((option) =>
-      option.label.toLowerCase().includes(search.toLowerCase())
+      option.label.toLowerCase().includes(search.toLowerCase()),
     );
   }, [options, search]);
 
@@ -95,13 +95,13 @@ export function MultiSelectCombobox({
     availableOptions.every((option) => value.includes(option.value));
 
   const isSomeSelected = availableOptions.some((option) =>
-    value.includes(option.value)
+    value.includes(option.value),
   );
 
   const handleSelectAll = () => {
     if (isAllSelected) {
       const newValue = value.filter(
-        (v) => !availableOptions.some((option) => option.value === v)
+        (v) => !availableOptions.some((option) => option.value === v),
       );
       onChange?.(newValue);
     } else {
@@ -141,6 +141,8 @@ export function MultiSelectCombobox({
       selectedCount > 1 ? "s" : ""
     } seleccionado${selectedCount > 1 ? "s" : ""}`;
   }, [selectedCount, placeholder, getSelectedLabels, maxLabels]);
+
+  const comboboxId = React.useId();
 
   return (
     <div className={cn("space-y-2", className)}>
@@ -185,6 +187,7 @@ export function MultiSelectCombobox({
             variant="outline"
             role="combobox"
             aria-expanded={open}
+            aria-controls={comboboxId}
             className="w-full justify-between text-left font-normal h-10"
             disabled={disabled}
           >
@@ -198,7 +201,7 @@ export function MultiSelectCombobox({
           align="start"
           onWheel={(e) => e.stopPropagation()}
         >
-          <Command>
+          <Command id={comboboxId}>
             <div className="flex items-center border-b px-3">
               <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
               <CommandInput
@@ -230,8 +233,8 @@ export function MultiSelectCombobox({
                           isAllSelected
                             ? true
                             : isSomeSelected
-                            ? "indeterminate"
-                            : false
+                              ? "indeterminate"
+                              : false
                         }
                         className="mr-2"
                       />
@@ -256,7 +259,7 @@ export function MultiSelectCombobox({
                       disabled={option.disabled}
                       className={cn(
                         "cursor-pointer",
-                        isSelected && "bg-accent/50"
+                        isSelected && "bg-accent/50",
                       )}
                     >
                       <Checkbox
@@ -268,7 +271,7 @@ export function MultiSelectCombobox({
                         className={cn(
                           "flex-1",
                           option.disabled && "text-muted-foreground",
-                          isSelected && "font-medium"
+                          isSelected && "font-medium",
                         )}
                       >
                         {option.label}

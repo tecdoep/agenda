@@ -268,7 +268,7 @@ export function UserDialog({
                                 field.value ===
                                 (status === "Activo" ? true : false)
                                   ? "border-foreground scale-110 bg-accent"
-                                  : "border-transparent  bg-primary"
+                                  : "border-transparent  bg-muted-foreground/50"
                               }`}
                             >
                               {status}
@@ -293,7 +293,7 @@ export function UserDialog({
                               className={` p-2 rounded-sm text-white transition-transform hover:scale-110 ${
                                 field.value === rol
                                   ? "border-foreground scale-110 bg-accent"
-                                  : "border-transparent  bg-primary"
+                                  : "border-transparent  bg-muted-foreground/50"
                               }`}
                             >
                               {rol}

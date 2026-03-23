@@ -1,4 +1,4 @@
-﻿using Agenda.Core.Dtos;
+﻿using Agenda.Core.Dtos.Usuario;
 using Agenda.Core.Extensions;
 using Agenda.Core.Interfaces.Repository;
 using Agenda.Core.Interfaces.Service;
@@ -202,12 +202,15 @@ public class UserController(IDbRepositoryManager repositoryManager, IJwtService 
 
     [HttpDelete("{id:int}"), Authorize]
     public async Task<IActionResult> Delete(int id) {
+        
         var idUserAuth = User.FindFirst("id")?.Value;
+
         if (string.IsNullOrEmpty(idUserAuth))
         {
             _logger.LogWarning("No se pudo obtener el ID del usuario autenticado");
             return Unauthorized(new { error = "Usuario no autenticado" });
         }
+
         var usuarioExist = await _repositoryManager.UsuarioRepository.GetById(id);
 
         if (usuarioExist == null)

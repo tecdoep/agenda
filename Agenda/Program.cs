@@ -49,11 +49,14 @@ builder.Services.AddScoped<IEventoNotificationService, EventoNotificationService
 
 builder.Services.AddControllers();
 
+builder.Services.AddScoped<IRepository<TipoApoyo>, TipoApoyoRepository>();
+builder.Services.AddScoped<IRepository<TipoPersona>, TipoPersonaRepository>();
 builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
 builder.Services.AddScoped<IRepository<Estado>, EstadoRepository>();
 builder.Services.AddScoped<IRepository<Municipio>, MunicipioRepository>();
 builder.Services.AddScoped<IRepository<Localidad>, LocalidadRepository>();
 builder.Services.AddScoped<IEventoRepository, EventoRepository>();
+builder.Services.AddScoped<ISeguimientoRepository, SeguimientoRepository>();
 builder.Services.AddScoped<IFuncionariosRepository, FuncionariosRepository>();
 builder.Services.AddScoped<IRepository<TipoVestimenta>, TipoVestimentaRepository>();
 builder.Services.AddScoped<IUsuarioFuncionarioRepository, UsuarioFuncionarioRepository>();
@@ -68,8 +71,10 @@ builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddScoped<IDbRepositoryManager, RepositoryManager>();
 
 builder.Services.AddScoped<IEventoService, EventoService>();
+builder.Services.AddScoped<ISeguimientoService, SeguimientoService>();
 
 builder.Services.AddEndpointsApiExplorer();
+
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
 {
     options.TokenValidationParameters = new Microsoft.IdentityModel.Tokens.TokenValidationParameters
@@ -129,6 +134,7 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+//app.UseStaticFiles();
 
 app.UseExceptionHandler(appError =>
 {
@@ -168,8 +174,8 @@ app.UseExceptionHandler(appError =>
 app.UseSwagger();
 app.UseSwaggerUI(options =>
 {
-    options.SwaggerEndpoint("/agenda_prod/swagger/v1/swagger.json", "v1");
-    // options.SwaggerEndpoint("/swagger/v1/swagger.json", "v1");
+    //options.SwaggerEndpoint("/agenda_prod/swagger/v1/swagger.json", "v1");
+    options.SwaggerEndpoint("/swagger/v1/swagger.json", "v1");
     options.ConfigObject.Filter = "true";
 });
 //}

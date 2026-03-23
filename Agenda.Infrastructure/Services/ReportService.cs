@@ -1,4 +1,4 @@
-﻿using Agenda.Core.Dtos;
+﻿using Agenda.Core.Dtos.Reporte;
 using Agenda.Core.Enums;
 using Agenda.Core.Interfaces.Reports;
 using Agenda.Core.Interfaces.Repository;

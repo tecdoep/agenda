@@ -2159,7 +2159,10 @@
         },
         "runtime": {
           "bin/placeholder/Agenda.Core.dll": {}
-        }
+        },
+        "frameworkReferences": [
+          "Microsoft.AspNetCore.App"
+        ]
       },
       "Agenda.Db/1.0.0": {
         "type": "project",
