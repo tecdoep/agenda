@@ -26,6 +26,7 @@ public class Evento
     public int idLocalidad { get; set; }
     [Required(ErrorMessage = "El {0} es requerido")]
     public int funcionario_id { get; set; }
+    public int? idFunSeguimiento { get; set; }
     public string? tel_funcionario { get; set; }
     public int? tipo_vestimenta { get; set; }
     public string vestimenta { get; set; } = string.Empty;
@@ -36,6 +37,7 @@ public class Evento
     public Estado? Estado { get; set; }
     public Municipio? Municipio { get; set; }
     public Funcionario? Funcionario { get; set; }
+    public Funcionario? FuncionarioSeguimiento { get; set; }
     public int idEstatus { get; set; }
     public Estatus? Estatus { get; set; }
     public string? TipoEvento { get; set; }
@@ -49,6 +51,9 @@ public class Evento
 
     // Relación muchos-a-muchos con FuncionariosGestion
     public List<EventoGestion> EventosGestion { get; set; } = [];
+
+    // Relación 1:N con Seguimientos (un Evento puede tener muchos Seguimientos)
+    public List<Seguimiento> Seguimientos { get; set; } = [];
 
     // Helper para acceder a funcionarios de gestión
     public List<int> FuncionariosGestionIds => [.. EventosGestion.Select(eg => eg.FuncionarioId)];

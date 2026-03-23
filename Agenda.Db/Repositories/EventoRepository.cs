@@ -31,6 +31,7 @@ public class EventoRepository(IDatabaseService db, IDatabaseGestionService dbGes
         idLocalidad,    
         idEstatus,
         funcionario as funcionario_id,
+        idFunSeguimiento,
         tel_funcionario,
         tipo_vestimenta,
         observaciones,
@@ -64,6 +65,7 @@ public class EventoRepository(IDatabaseService db, IDatabaseGestionService dbGes
         idLocalidad,    
         idEstatus,
         funcionario as funcionario_id,
+        idFunSeguimiento,
         tel_funcionario,
         tipo_vestimenta,
         observaciones,
@@ -72,6 +74,38 @@ public class EventoRepository(IDatabaseService db, IDatabaseGestionService dbGes
         instruccion
         from TB_EVENTO where id_evento=@id
         AND funcionario IN (SELECT funcionario_id FROM R_FuncionarioUsuario WHERE user_id = @idUserAuth)", Params, false);
+    }
+    public async Task<Evento?> GetByIdFunSeguimiento(int id, string userId)
+    {
+        var Params = new Dictionary<string, object>
+        {
+            { "@id", id },
+            { "@idUserAuth", userId }
+        };
+
+        return await _db.GetRow<Evento>(@"
+        select id_evento,
+        nombre_evento,
+        fecha,
+        fin,
+        lugar,
+        nombre_contacto,
+        tel_contacto,
+        no_asistentes,
+        idEstado,
+        idMpio,
+        idLocalidad,    
+        idEstatus,
+        funcionario as funcionario_id,
+        idFunSeguimiento,
+        tel_funcionario,
+        tipo_vestimenta,
+        observaciones,
+        acuerdos,      
+        'propietario' as tipoevento,
+        instruccion
+        from TB_EVENTO where id_evento=@id
+        AND idFunSeguimiento IN (SELECT funcionario_id FROM R_FuncionarioUsuario WHERE user_id = @idUserAuth)", Params, false);
     }
 
     public async Task<IEnumerable<Evento>> GetTodayTomorroAndTwoDays(string userId)
@@ -95,6 +129,7 @@ public class EventoRepository(IDatabaseService db, IDatabaseGestionService dbGes
         idLocalidad,    
         idEstatus,
         funcionario as funcionario_id,
+        idFunSeguimiento,
         tel_funcionario,
         tipo_vestimenta,
         observaciones,
@@ -106,6 +141,40 @@ public class EventoRepository(IDatabaseService db, IDatabaseGestionService dbGes
         where 
         fecha >= CAST(GETDATE() AS DATE)  AND fecha <= DATEADD(day, 3, CAST(GETDATE() AS DATE))
         and funcionario in(select funcionario_id from R_FuncionarioUsuario where user_id=@idUserAuth)", Params, false);
+    }
+
+    public async Task<IEnumerable<Evento>> GetByFunSeguimiento(string userId)
+    {
+        var Params = new Dictionary<string, object>
+        {
+            { "@idUserAuth", userId },
+        };
+
+        return await _db.GetRowsObject<Evento>(@"
+        select 
+        id_evento,
+        nombre_evento,
+        fecha,
+        fin,
+        lugar,
+        nombre_contacto,
+        tel_contacto,
+        no_asistentes,
+        idEstado,
+        idMpio,
+        idLocalidad,    
+        idEstatus,
+        funcionario as funcionario_id,
+        idFunSeguimiento,
+        tel_funcionario,
+        tipo_vestimenta,
+        observaciones,
+        acuerdos,
+        'propietario' as tipoevento,
+        instruccion
+        from TB_EVENTO     
+        where idFunSeguimiento in(select funcionario_id from R_FuncionarioUsuario where user_id=@idUserAuth)
+        order by fecha desc", Params, false);
     }
 
     public async Task<IEnumerable<FuncionarioGestion>> FuncionariosGestion()
@@ -134,6 +203,7 @@ public class EventoRepository(IDatabaseService db, IDatabaseGestionService dbGes
             { "@idMpio", evento.idMpio},
             { "@idLocalidad", evento.idLocalidad},
             { "@funcionario", evento.funcionario_id},
+            { "@idFunSeguimiento", evento.idFunSeguimiento ?? (object)DBNull.Value },
             { "@tel_funcionario", evento.tel_funcionario ?? ""},
             { "@tipo_vestimenta", evento.tipo_vestimenta ?? 1},
             { "@observaciones", evento.observaciones ?? ""},
@@ -141,11 +211,11 @@ public class EventoRepository(IDatabaseService db, IDatabaseGestionService dbGes
         };
 
         return await _db.ExecuteIUD(@"
-            insert into TB_EVENTO(nombre_evento,fecha,fin,lugar,nombre_contacto,tel_contacto,no_asistentes,idEstado,idMpio,idLocalidad,funcionario,tel_funcionario,tipo_vestimenta,observaciones,instruccion)
-            values(@nombre,@inicio,@fin,@lugar,@contacto,@tel_contacto,@no_asistentes,@idEstado,@idMpio,@idLocalidad,@funcionario,@tel_funcionario,@tipo_vestimenta,@observaciones,@instruccion);
+            insert into TB_EVENTO(nombre_evento,fecha,fin,lugar,nombre_contacto,tel_contacto,no_asistentes,idEstado,idMpio,idLocalidad,funcionario,idFunSeguimiento,tel_funcionario,tipo_vestimenta,observaciones,instruccion)
+            values(@nombre,@inicio,@fin,@lugar,@contacto,@tel_contacto,@no_asistentes,@idEstado,@idMpio,@idLocalidad,@funcionario,@idFunSeguimiento,@tel_funcionario,@tipo_vestimenta,@observaciones,@instruccion);
             SELECT SCOPE_IDENTITY();"
             , Params, true, false);
-       
+
     }
 
     public async Task<TransactionEN> Update(Evento evento, Evento eventoExist)
@@ -163,6 +233,7 @@ public class EventoRepository(IDatabaseService db, IDatabaseGestionService dbGes
             { "@idMpio", evento.idMpio},
             { "@idLocalidad", evento.idLocalidad},
             { "@funcionario", evento.funcionario_id},
+            { "@idFunSeguimiento", evento.idFunSeguimiento ?? (object)DBNull.Value },
             { "@tel_funcionario", evento.tel_funcionario ?? ""},
             { "@tipo_vestimenta", evento.tipo_vestimenta ?? 1},
             { "@observaciones", evento.observaciones??""},
@@ -184,6 +255,7 @@ public class EventoRepository(IDatabaseService db, IDatabaseGestionService dbGes
             idMpio=@idMpio,
             idLocalidad=@idLocalidad,
             funcionario=@funcionario,
+            idFunSeguimiento=@idFunSeguimiento,
             tel_funcionario=@tel_funcionario,
             tipo_vestimenta=@tipo_vestimenta,
             observaciones=@observaciones,
@@ -341,6 +413,7 @@ public class EventoRepository(IDatabaseService db, IDatabaseGestionService dbGes
         idLocalidad,    
         idEstatus,
         funcionario as funcionario_id,
+        idFunSeguimiento,
         tel_funcionario,
         tipo_vestimenta,
         observaciones,

@@ -1,4 +1,4 @@
-﻿using Agenda.Core.Dtos;
+﻿using Agenda.Core.Dtos.Usuario;
 using Agenda.Core.Models;
 
 namespace Agenda.Core.Interfaces.Repository;

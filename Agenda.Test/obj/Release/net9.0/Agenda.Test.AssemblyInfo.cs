@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Agenda.Test")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+8c0578bcace8d84fff6ecfb8551d6b1ccc383d31")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+190b56a744c3adfa3576b427ce11ce371334298d")]
 [assembly: System.Reflection.AssemblyProductAttribute("Agenda.Test")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Agenda.Test")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

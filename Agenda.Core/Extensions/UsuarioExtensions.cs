@@ -1,4 +1,4 @@
-﻿using Agenda.Core.Dtos;
+﻿using Agenda.Core.Dtos.Usuario;
 using Agenda.Core.Extensions;
 using Agenda.Core.Models;
 

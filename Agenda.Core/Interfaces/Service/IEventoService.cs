@@ -1,5 +1,7 @@
-using Agenda.Core.Dtos;
+using Agenda.Core.Dtos.Estatus;
+using Agenda.Core.Dtos.Evento;
 using Agenda.Core.Models;
+
 
 namespace Agenda.Core.Interfaces.Service;
 
@@ -19,9 +21,15 @@ public interface IEventoService
     Task<IEnumerable<EventoResponseDto>> LoadTodayAndTwoDays(string userId);
 
     /// <summary>
+    /// Obtiene eventos por funcionario de seguimiento
+    /// </summary>
+    Task<IEnumerable<EventoConEstatusSeguimientosDto>> LoadByFunSeguimiento(string userId);
+
+    /// <summary>
     /// Obtiene un evento por ID con sus relaciones cargadas
     /// </summary>
     Task<EventoResponseDto?> GetById(int eventoId, string userId);
+    Task<EventoResponseDto?> GetByIdFunSeguimiento(int eventoId, string userId);
 
     /// <summary>
     /// Crea un nuevo evento con sus funcionarios de gestión

@@ -1,4 +1,4 @@
-﻿using Agenda.Core.Dtos;
+﻿using Agenda.Core.Dtos.Reporte;
 
 namespace Agenda.Core.Interfaces.Reports;
 
