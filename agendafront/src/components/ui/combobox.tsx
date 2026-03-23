@@ -1,7 +1,6 @@
 "use client";
 
 import { Check, ChevronsUpDown } from "lucide-react";
-import * as React from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -18,6 +17,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { useEffect, useId, useState } from "react";
 
 export interface ComboboxItem {
   value: string;
@@ -41,8 +41,14 @@ export function Combobox({
   onValueChange,
   className,
 }: ComboboxProps) {
-  const [open, setOpen] = React.useState(false);
-  const [value, setValue] = React.useState(defaultSelected || "");
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState(defaultSelected || "");
+
+  useEffect(() => {
+    if (defaultSelected !== undefined && defaultSelected !== null) {
+      setValue(defaultSelected);
+    }
+  }, [defaultSelected]);
 
   const selectedItem = items.find((item) => item.value === value);
 
@@ -53,6 +59,8 @@ export function Combobox({
     setOpen(false);
   };
 
+  const comboboxId = useId();
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -60,6 +68,7 @@ export function Combobox({
           variant="outline"
           role="combobox"
           aria-expanded={open}
+          aria-controls={comboboxId}
           className={cn("w-full justify-between", className)}
         >
           {selectedItem ? selectedItem.label : placeholder}
@@ -71,7 +80,7 @@ export function Combobox({
         align="start"
         onWheel={(e) => e.stopPropagation()}
       >
-        <Command>
+        <Command id={comboboxId}>
           <CommandInput placeholder="Buscar..." className="h-9" />
           <CommandList className="max-h-[300px] overflow-y-auto scroll-smooth [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:rounded-full">
             <CommandEmpty>{emptyMessage}</CommandEmpty>
@@ -86,7 +95,7 @@ export function Combobox({
                   <Check
                     className={cn(
                       "mr-2 h-4 w-4",
-                      value === item.value ? "opacity-100" : "opacity-0"
+                      value === item.value ? "opacity-100" : "opacity-0",
                     )}
                   />
                   {item.label}

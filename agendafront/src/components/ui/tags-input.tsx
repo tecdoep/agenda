@@ -62,7 +62,7 @@ export function TagsInput({
       : options.filter((option) => !tags.includes(option.value));
 
     return filteredOptions.filter((option) =>
-      option.label.toLowerCase().includes(search.toLowerCase())
+      option.label.toLowerCase().includes(search.toLowerCase()),
     );
   }, [options, tags, search, allowDuplicates]);
 
@@ -97,6 +97,8 @@ export function TagsInput({
     const option = options.find((opt) => opt.value === tagValue);
     return option?.label || tagValue;
   };
+
+  const comboboxId = React.useId();
 
   return (
     <div className={cn("space-y-2", className)}>
@@ -134,13 +136,14 @@ export function TagsInput({
               variant="outline"
               role="combobox"
               aria-expanded={open}
+              aria-controls={comboboxId}
               className="w-full justify-start text-left font-normal"
             >
               {placeholder}
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-full p-0" align="start">
-            <Command>
+            <Command id={comboboxId}>
               <CommandInput
                 placeholder="Buscar tags..."
                 value={search}
@@ -181,7 +184,7 @@ export function TagsInput({
                           "mr-2 h-4 w-4",
                           tags.includes(option.value)
                             ? "opacity-100"
-                            : "opacity-0"
+                            : "opacity-0",
                         )}
                       />
                       {option.label}

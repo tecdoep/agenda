@@ -39,6 +39,7 @@ interface EventDialogProps {
   event?: Event | null;
   date?: Date | null;
   onSuccess: () => void;
+  onlyView?: boolean;
 }
 
 const eventSchema = z
@@ -56,6 +57,7 @@ const eventSchema = z
     IdMunicipio: z.number().min(1, "Selecciona un municipio"),
     IdLocalidad: z.number(),
     IdFuncionario: z.number().min(1, "El funcionario es requerido"),
+    idFunSeguimiento: z.number(),
     TelFuncionario: z.string(),
     IdTipoVestimenta: z.number().min(1, "El tipo de vestimenta es requerido"),
     Observaciones: z.string(),
@@ -105,6 +107,7 @@ export function EventDialogImproved({
   event,
   date,
   onSuccess,
+  onlyView,
 }: EventDialogProps) {
   const queryClient = useQueryClient();
   const { claims } = useContext(AuthContext);
@@ -124,6 +127,7 @@ export function EventDialogImproved({
     municipios,
     funcionariosGestion,
     funcionariosAuth,
+    funcionarios,
     tipoVestimenta,
   } = useLocationData(selectedEstado);
 
@@ -149,6 +153,7 @@ export function EventDialogImproved({
       IdMunicipio: 180,
       IdLocalidad: 0,
       IdFuncionario: 1,
+      idFunSeguimiento: 0,
       TelFuncionario: "",
       IdTipoVestimenta: 1,
       Observaciones: "",
@@ -216,6 +221,7 @@ export function EventDialogImproved({
         IdMunicipio: event?.idMunicipio || 180,
         IdLocalidad: event?.idLocalidad || 0,
         IdFuncionario: event?.idFuncionario || 1,
+        idFunSeguimiento: event?.idFunSeguimiento || 0,
         TelFuncionario: event?.telFuncionario || "",
         IdTipoVestimenta: event?.idTipoVestimenta || 1,
         Observaciones: event?.observaciones || "",
@@ -285,6 +291,7 @@ export function EventDialogImproved({
       idMunicipio: formData.idMunicipio,
       idLocalidad: formData.idLocalidad,
       idFuncionario: formData.idFuncionario,
+      idFunSeguimiento: formData.idFunSeguimiento,
       telFuncionario: formData.telFuncionario,
       idTipoVestimenta: formData.idTipoVestimenta,
       observaciones: formData.observaciones,
@@ -344,6 +351,7 @@ export function EventDialogImproved({
       idMunicipio: data.idMunicipio,
       idLocalidad: data.idLocalidad,
       idFuncionario: data.idFuncionario,
+      idFunSeguimiento: data.idFunSeguimiento,
       telFuncionario: data.telFuncionario,
       idTipoVestimenta: data.idTipoVestimenta,
       observaciones: data.observaciones,
@@ -371,6 +379,15 @@ export function EventDialogImproved({
       return [...oldData, newEvent];
     });
   };
+
+  const funcionarioComputed = useMemo(() => {
+    const sinFuncionario = { value: "0", label: "Seleccionar Funcionario" };
+    const funs = funcionarios.map((f) => ({
+      value: f.idFuncionario.toString(),
+      label: f.nombreFuncionario,
+    }));
+    return [sinFuncionario, ...funs];
+  }, [funcionarios]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -752,6 +769,29 @@ export function EventDialogImproved({
                         </p>
                       )}
                     </div>
+                    <div className="space-y-3">
+                      <Label>Funcionario Responsable del Seguimiento</Label>
+                      <Controller
+                        name="idFunSeguimiento"
+                        control={control}
+                        render={({ field }) => (
+                          <Combobox
+                            className="h-10"
+                            items={funcionarioComputed}
+                            defaultSelected={field.value?.toString() || "0"}
+                            placeholder="Selecciona un funcionario..."
+                            onValueChange={(value) =>
+                              field.onChange(Number(value))
+                            }
+                          />
+                        )}
+                      />
+                      {errors.idFunSeguimiento && (
+                        <p className="text-red-500 text-sm font-medium">
+                          {errors.idFunSeguimiento.message}
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </TabsContent>
 
@@ -848,29 +888,31 @@ export function EventDialogImproved({
               Cancelar
             </Button>
           </DialogClose>
-          <Button
-            type="button"
-            onClick={handleSubmit(onSubmit)}
-            disabled={loading}
-            className="min-w-[120px] h-11"
-          >
-            {loading ? (
-              <>
-                <Loader className="h-4 w-4 mr-2 animate-spin" />
-                Guardando...
-              </>
-            ) : event ? (
-              <>
-                <RefreshCcw className="h-4 w-4 mr-2 " />
-                Actualizar Evento
-              </>
-            ) : (
-              <>
-                <Save className="h-4 w-4 mr-2" />
-                Guardar Evento
-              </>
-            )}
-          </Button>
+          {!onlyView && (
+            <Button
+              type="button"
+              onClick={handleSubmit(onSubmit)}
+              disabled={loading}
+              className="min-w-[120px] h-11"
+            >
+              {loading ? (
+                <>
+                  <Loader className="h-4 w-4 mr-2 animate-spin" />
+                  Guardando...
+                </>
+              ) : event ? (
+                <>
+                  <RefreshCcw className="h-4 w-4 mr-2 " />
+                  Actualizar Evento
+                </>
+              ) : (
+                <>
+                  <Save className="h-4 w-4 mr-2" />
+                  Guardar Evento
+                </>
+              )}
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -1,15 +1,6 @@
 import { agendaApi } from "@/api/agenda.api";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { CustomAlertDialog } from "@/components/ui/CustomAlertDialog";
 import {
   InputGroup,
   InputGroupAddon,
@@ -227,31 +218,15 @@ export default function Users() {
         onSuccess={refetch}
         user={selectedUser}
       />
-      <AlertDialog
+      <CustomAlertDialog
         open={isDeleteDialogOpen}
         onOpenChange={setIsDeleteDialogOpen}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              ¿Dar de baja al usuario, no eliminará el registro?
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              El usuario no podrá acceder a la plataforma, pero es posible
-              volver a activarlo
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDeleteUser}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              Si, dar de baja
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        msj="¿Dar de baja al usuario, no eliminará el registro?"
+        onSuccess={handleDeleteUser}
+        textSuccess=" Si, Dar de Baja"
+        description=" El usuario no podrá acceder a la plataforma, pero es posible
+              volver a activarlo"
+      />
     </>
   );
 }

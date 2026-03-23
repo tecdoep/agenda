@@ -28,19 +28,11 @@ import {
 import { agendaApi } from "@/api/agenda.api";
 import { EstatusChangeDialog } from "@/components/EstatusChangeDialog";
 import { EventDialogImproved } from "@/components/EventDialogImproved";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Calendar } from "@/components/ui/calendar";
+import { CardSkeleton } from "@/components/ui/CardSkeleton";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Combobox } from "@/components/ui/combobox";
+import { CustomAlertDialog } from "@/components/ui/CustomAlertDialog";
 import {
   DialogReport,
   type Dia,
@@ -105,7 +97,11 @@ export default function Search() {
   const { claims } = useContext(AuthContext);
   const userId = claims?.find((c) => c.key === "id")?.value;
 
-  const { data: eventos, refetch } = useQuery<Event[]>({
+  const {
+    data: eventos,
+    refetch,
+    isLoading,
+  } = useQuery<Event[]>({
     queryKey: ["eventos", userId],
     queryFn: async () => {
       const response = await agendaApi.get("/Eventos");
@@ -469,6 +465,7 @@ export default function Search() {
           </div>
         </CardHeader>
         <CardContent>
+          {isLoading && <CardSkeleton />}
           {filteredEvents.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">
               <SearchIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
@@ -621,30 +618,15 @@ export default function Search() {
         event={selectedEvent}
         onSuccess={() => {}}
       />
-
-      <AlertDialog
+      <CustomAlertDialog
         open={isDeleteDialogOpen}
         onOpenChange={setIsDeleteDialogOpen}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>¿Eliminar evento?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Esta acción no se puede deshacer. El evento será eliminado
-              permanentemente.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDeleteEvent}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              Si, Eliminar
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        msj="¿Eliminar evento?"
+        description="Esta acción no se puede deshacer. El evento será eliminado
+              permanentemente."
+        textSuccess="Si, Eliminar"
+        onSuccess={handleDeleteEvent}
+      />
       <DialogReport
         open={isReportDialogOpen}
         formato={reporType}

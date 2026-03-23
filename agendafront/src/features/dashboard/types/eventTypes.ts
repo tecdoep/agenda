@@ -15,3 +15,9 @@ export interface EventData {
   weekEvents: Event[];
   stats: EventStats;
 }
+
+export interface EventSeguimientoData {
+  asiganados: Event[];
+  proceso: Event[];
+  finalizados: Event[];
+}
