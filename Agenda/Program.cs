@@ -15,7 +15,6 @@ using Microsoft.OpenApi.Models;
 using Serilog;
 using System.Text;
 
-
 var builder = WebApplication.CreateBuilder(args);
 
 Log.Logger = new LoggerConfiguration()
@@ -123,17 +122,25 @@ builder.Services.AddOutputCache(options =>
     options.DefaultExpirationTimeSpan = TimeSpan.FromSeconds(60);
 });
 
-var allowAllOrigins = builder.Configuration.GetValue<string>("AllowedHosts")!.Split(",");
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AllowAllOrigins",
-        builder => builder.WithOrigins(allowAllOrigins)
-                          .AllowAnyMethod()
-                          .AllowAnyHeader());
+    options.AddPolicy("AllowAllOrigins", policy =>
+    {
+        if (allowedOrigins.Length == 0 || allowedOrigins.Any(o => o == "*"))
+        {
+            policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader();
+            return;
+        }        
+        policy.WithOrigins(allowedOrigins)
+              .AllowAnyMethod()
+              .AllowAnyHeader();
+    });
 });
 
 var app = builder.Build();
+
 //app.UseStaticFiles();
 
 app.UseExceptionHandler(appError =>
@@ -169,23 +176,22 @@ app.UseExceptionHandler(appError =>
     });
 });
 
+
 //if (app.Environment.IsDevelopment())
 //{
 app.UseSwagger();
 app.UseSwaggerUI(options =>
 {
-    //options.SwaggerEndpoint("/agenda_prod/swagger/v1/swagger.json", "v1");
-    options.SwaggerEndpoint("/swagger/v1/swagger.json", "v1");
+    options.SwaggerEndpoint("/agenda_prod/swagger/v1/swagger.json", "v1");
+    //options.SwaggerEndpoint("/swagger/v1/swagger.json", "v1");
     options.ConfigObject.Filter = "true";
 });
 //}
 
 app.UseHttpsRedirection();
-app.UseCors("AllowAllOrigins");
-app.UseOutputCache();
 app.UseRouting();
+app.UseCors("AllowAllOrigins");
+app.UseOutputCache(); 
 app.UseAuthorization();
-
 app.MapControllers();
-
 app.Run();

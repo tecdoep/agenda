@@ -55,6 +55,7 @@ export interface Seguimiento extends Event {
       acuerdos: string;
       resultados: string;
       observaciones: string;
+      mejoras: string;
       seguimientoApoyo: [SeguimientoApoyo];
       seguimientoPersona: [TipoPersona];
       imagenes: [string];

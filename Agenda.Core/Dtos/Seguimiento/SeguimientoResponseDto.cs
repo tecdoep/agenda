@@ -10,7 +10,8 @@ public class SeguimientoResponseDto
     public int Id { get; set; }
     public string Acuerdos { get; set; } = string.Empty;
     public string Resultados { get; set; } = string.Empty;
-    public string Observaciones { get; set; } = string.Empty;    
+    public string Observaciones { get; set; } = string.Empty;
+    public string Mejoras { get; set; } = string.Empty;
     public int Estatus_Id { get; set; }
     public int EventoId { get; set; }
     public string Estatus { get; set; }=string.Empty;

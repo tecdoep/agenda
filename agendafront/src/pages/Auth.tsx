@@ -25,6 +25,7 @@ export default function Auth() {
   const { update } = useContext(AuthContext);
 
   const handleSignIn = async (e: React.FormEvent) => {
+    console.log("baseurl:", import.meta.env.VITE_API_BASE_URL);
     e.preventDefault();
     setLoading(true);
     try {

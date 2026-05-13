@@ -17,6 +17,7 @@ public static class SeguimientoExtensions
             Acuerdos = dto.Acuerdos,
             Resultados = dto.Resultados,
             Observaciones = dto.Observaciones,
+            Mejoras = dto.Mejoras,
             Evento_id = dto.IdEvento
         };
     }
@@ -29,6 +30,7 @@ public static class SeguimientoExtensions
             Acuerdos = dto.Acuerdos,
             Resultados = dto.Resultados,
             Observaciones = dto.Observaciones,
+            Mejoras = dto.Mejoras,
             Evento_id = dto.IdEvento,
             Estatus_id = dto.Estatus_Id
         };
@@ -83,7 +85,7 @@ public static class SeguimientoExtensions
             TelFuncionario = evento.TelFuncionario,
             IdTipoVestimenta = evento.IdTipoVestimenta,
             NombreVestimenta = evento.NombreVestimenta,
-            Observaciones = evento.Observaciones,
+            Observaciones = evento.Observaciones,            
             Acuerdos = evento.Acuerdos,
             Color = evento.Color,
             Dia = evento.Dia,
@@ -109,6 +111,7 @@ public static class SeguimientoExtensions
             Acuerdos = seguimiento.Acuerdos,
             Resultados = seguimiento.Resultados,
             Observaciones = seguimiento.Observaciones,
+            Mejoras = seguimiento.Mejoras,
             Estatus_Id = seguimiento.Estatus_id,
             Estatus = seguimiento.Estatus?.Nombre ?? "",
             EventoId = seguimiento.Evento_id,

@@ -47,6 +47,7 @@ public class SeguimientoRepository(IDatabaseService db) : ISeguimientoRepository
                 acuerdos,
                 resultados,
                 observaciones,
+                mejoras,
                 evento_id,
                 estatus_id
             FROM P_Seguimiento 
@@ -174,12 +175,13 @@ public class SeguimientoRepository(IDatabaseService db) : ISeguimientoRepository
             { "@acuerdos", seguimiento.Acuerdos },
             { "@resultados", seguimiento.Resultados },
             { "@observaciones", seguimiento.Observaciones },
+            { "@mejoras", seguimiento.Mejoras },
             { "@evento_id", seguimiento.Evento_id },
             { "@estatus_id", 1 }
         };
         return await _db.ExecuteIUD(@"
-            INSERT INTO P_Seguimiento (acuerdos, resultados, observaciones, evento_id, estatus_id)
-            VALUES (@acuerdos, @resultados, @observaciones, @evento_id, @estatus_id);
+            INSERT INTO P_Seguimiento (acuerdos, resultados, observaciones, mejoras, evento_id, estatus_id)
+            VALUES (@acuerdos, @resultados, @observaciones, @mejoras, @evento_id, @estatus_id);
             SELECT SCOPE_IDENTITY();", Params, true, false);
 
     }
@@ -192,13 +194,15 @@ public class SeguimientoRepository(IDatabaseService db) : ISeguimientoRepository
             { "@acuerdos", seguimiento.Acuerdos },
             { "@resultados", seguimiento.Resultados },
             { "@observaciones", seguimiento.Observaciones },
+            { "@mejoras", seguimiento.Mejoras },
             { "@estatus_id", seguimiento.Estatus_id }
         };
         return await _db.ExecuteIUD(@"
             UPDATE P_Seguimiento
             SET acuerdos = @acuerdos,
                 resultados = @resultados,
-                observaciones = @observaciones,                
+                observaciones = @observaciones,
+                mejoras = @mejoras,
                 estatus_id = @estatus_id
             WHERE id = @id;", Params, true, false);
     }

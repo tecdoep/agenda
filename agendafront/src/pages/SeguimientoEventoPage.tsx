@@ -50,6 +50,7 @@ const seguimientoSchema = z.object({
   acuerdos: z.string().min(1, "Los acuerdos son requeridos"),
   resultados: z.string().min(1, "Los resultados son requeridos"),
   observaciones: z.string(),
+  mejoras: z.string(),
   estatus_id: z.string().min(1, "Selecciona un estatus"),
 });
 
@@ -100,7 +101,6 @@ export default function SeguimientoEventoPage() {
     useSeguimientoCatalogos();
 
   const existingSeg = seguimientoData?.seguimientos?.[0];
-  console.log("existingSeg", existingSeg);
   const { fetchImages } = useImagen(idEvento ?? "");
 
   const isEditing = !!existingSeg?.id;
@@ -118,6 +118,7 @@ export default function SeguimientoEventoPage() {
       acuerdos: "",
       resultados: "",
       observaciones: "",
+      mejoras: "",
       estatus_id: "",
     },
   });
@@ -136,12 +137,12 @@ export default function SeguimientoEventoPage() {
 
   useEffect(() => {
     if (existingSeg && !hasSyncedRef.current) {
-      console.log("entra a asignar el estatus id: ", existingSeg.estatus_Id);
       hasSyncedRef.current = true;
       reset({
         acuerdos: existingSeg.acuerdos || "",
         resultados: existingSeg.resultados || "",
         observaciones: existingSeg.observaciones || "",
+        mejoras: existingSeg.mejoras || "",
         estatus_id: String(existingSeg.estatus_Id ?? ""),
       });
 
@@ -245,6 +246,7 @@ export default function SeguimientoEventoPage() {
       formData.append("estatus_id", data.estatus_id);
       formData.append("resultados", data.resultados);
       formData.append("observaciones", data.observaciones);
+      formData.append("mejoras", data.mejoras);
       formData.append("idEvento", String(idEvento));
       formData.append(
         "seguimientoApoyo",
@@ -508,18 +510,29 @@ export default function SeguimientoEventoPage() {
                   )}
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="observaciones">Observaciones</Label>
+                  <Label htmlFor="observaciones">
+                    Cumplimiento de Objetivos
+                  </Label>
                   <Textarea
                     id="observaciones"
-                    placeholder="Escribe las observaciones..."
+                    placeholder="Cumplimiento de Objetivos SI/NO/Parcialmente"
                     {...register("observaciones")}
+                    rows={3}
+                  />
+                  <Label htmlFor="observaciones">
+                    Aspecto a Mejorar para Fututos Eventos
+                  </Label>
+                  <Textarea
+                    id="mejoras"
+                    placeholder="Aspecto a Mejorar para Fututos Eventos"
+                    {...register("mejoras")}
                     rows={3}
                   />
                 </div>
               </div>
 
               {/* Grid: Apoyos */}
-              <div className="flex items-center py-3">
+              <div className="flex items-center">
                 <HandHelping className="h-6 w-6 mr-2 text-teal-600" />
                 <h2 className="text-xl font-bold">Apoyos</h2>
               </div>
@@ -553,7 +566,7 @@ export default function SeguimientoEventoPage() {
                     />
                   </div>
                   <div className="w-20 space-y-1">
-                    <Label className="text-xs">Otros</Label>
+                    <Label className="text-xs">NB</Label>
                     <Input
                       type="number"
                       min={0}
@@ -594,7 +607,7 @@ export default function SeguimientoEventoPage() {
                           <th className="text-center p-2 font-medium">
                             Mujeres
                           </th>
-                          <th className="text-center p-2 font-medium">Otros</th>
+                          <th className="text-center p-2 font-medium">NB</th>
                           <th className="text-center p-2 font-medium">Total</th>
                           <th className="text-right p-2 font-medium">
                             Acciones
@@ -632,7 +645,7 @@ export default function SeguimientoEventoPage() {
               </div>
 
               {/* Grid: Personas */}
-              <div className="flex items-center py-3">
+              <div className="flex items-center">
                 <Users className="h-6 w-6 mr-2 text-teal-600" />
                 <h2 className="text-xl font-bold">Personas</h2>
               </div>
@@ -696,7 +709,7 @@ export default function SeguimientoEventoPage() {
                   </div>
                 )}
               </div>
-              <div className="flex items-center py-3">
+              <div className="flex items-center">
                 <Paperclip className="h-6 w-6 mr-2 text-teal-600" />
                 <h2 className="text-xl font-bold">Anexos</h2>
               </div>
