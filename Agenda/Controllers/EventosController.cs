@@ -15,11 +15,13 @@ namespace Agenda.Controllers;
 public class EventosController(
     ILogger<EventosController> logger,
     IOutputCacheStore outputCacheStore,
-    IEventoService eventoService
+    IEventoService eventoService,
+    IEventoGestionManager gestionManager
     ) : ControllerBase
 {
 
     private readonly IEventoService _eventoService = eventoService;
+    private readonly IEventoGestionManager _gestionManager = gestionManager;
 
     ILogger<EventosController> _logger = logger;
     IOutputCacheStore _outputCacheStore = outputCacheStore;
@@ -67,7 +69,7 @@ public class EventosController(
     [OutputCache(Tags = [_cacheTagFuncionarios], PolicyName = "UserPolicy")]
     public async Task<ActionResult<IEnumerable<FuncionarioGestion>>> FuncionariosGestion()
     {
-        var list = await _eventoService.ObtenerFuncionariosGestion();
+        var list = await _gestionManager.ObtenerFuncionariosGestionAsync();
         return Ok(list);
     }
 
@@ -111,7 +113,7 @@ public class EventosController(
     public async Task<ActionResult<TransactionEN<EventoResponseDto>>> Update(int id, [FromBody] EventoUpdateDto dto)
     {
         var idUserAuth = User.FindFirst("id")?.Value ?? "0";
-        
+
         var result = await _eventoService.Update(id, dto, idUserAuth);
 
         if (result.Data == null)
@@ -124,11 +126,12 @@ public class EventosController(
             return BadRequest(new { message = result.Message });
         }
 
-        return result;       
+        return result;
     }
 
     [HttpDelete("{id:int}"), Authorize]
-    public async Task<ActionResult<TransactionEN>> Delete(int id) { 
+    public async Task<ActionResult<TransactionEN>> Delete(int id)
+    {
         var idUserAuth = User.FindFirst("id")?.Value ?? "0";
         var result = await _eventoService.Delete(id, idUserAuth);
 
@@ -158,7 +161,7 @@ public class EventosController(
         }
 
         return result;
-       
+
     }
 
 }

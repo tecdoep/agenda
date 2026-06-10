@@ -30,4 +30,21 @@ public class MunicipioRepository(IDatabaseService db) : IRepository<Municipio>
 
         return await _db.GetRowsObject<Municipio>("select idMpio,municipio from Municipios where idEstado=@idEstado", Params, false);
     }
+
+    public async Task<IEnumerable<Municipio>> GetByIdsAsync(IEnumerable<int> ids)
+    {
+        var idList = ids.ToList();
+        var parameters = new Dictionary<string, object>();
+        var placeholders = new List<string>();
+
+        for (int i = 0; i < idList.Count; i++)
+        {
+            var name = $"@id{i}";
+            parameters[name] = idList[i];
+            placeholders.Add(name);
+        }
+        var sql = @$"select idMpio,municipio from Municipios where idMpio IN ({string.Join(",", placeholders)})";
+
+        return await _db.GetRowsObject<Municipio>(sql, parameters, false);        
+    }
 }

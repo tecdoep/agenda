@@ -17,6 +17,7 @@ public interface IDbRepositoryManager
     IRepository<TipoApoyo> TipoApoyoRepository { get; }
     IRepository<TipoPersona> TipoPersonaRepository { get; }
     IEventosSharedRepository EventoSharedRepository { get; }
+    IFuncionariosGestionRepository FuncionariosGestionRepository { get; }
     /*
     IRepository<Concepto> ConceptoRepository { get; }
     IRepository<Discapacidad> DiscapacidadRepository { get; }

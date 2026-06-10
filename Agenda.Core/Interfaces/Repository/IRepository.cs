@@ -10,4 +10,6 @@ public interface IRepository<T>
     Task<TransactionEN> Insert(T entity) => throw new NotImplementedException("GetById no está implementado");
     Task<TransactionEN> Update(T entity) => throw new NotImplementedException("GetById no está implementado");
     Task<TransactionEN> Delete(int id) => throw new NotImplementedException("GetById no está implementado");
+    Task<IEnumerable<T>> GetByIdsAsync(IEnumerable<int> ids)
+    => throw new NotImplementedException("GetByIdsAsync not implemented");
 }

@@ -57,6 +57,7 @@ builder.Services.AddScoped<IRepository<Localidad>, LocalidadRepository>();
 builder.Services.AddScoped<IEventoRepository, EventoRepository>();
 builder.Services.AddScoped<ISeguimientoRepository, SeguimientoRepository>();
 builder.Services.AddScoped<IFuncionariosRepository, FuncionariosRepository>();
+builder.Services.AddScoped<IFuncionariosGestionRepository, FuncionariosGestionRepository>();
 builder.Services.AddScoped<IRepository<TipoVestimenta>, TipoVestimentaRepository>();
 builder.Services.AddScoped<IUsuarioFuncionarioRepository, UsuarioFuncionarioRepository>();
 builder.Services.AddScoped<IEventoGestionRepository, EventoGestionRepository>();
@@ -69,7 +70,16 @@ builder.Services.AddSingleton<IReportGeneratorFactory, ReportGeneratorFactory>()
 builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddScoped<IDbRepositoryManager, RepositoryManager>();
 
-builder.Services.AddScoped<IEventoService, EventoService>();
+builder.Services.AddScoped<IEventoRelationshipLoader, EventoRelationshipLoader>();
+builder.Services.AddScoped<IEventoGestionManager, EventoGestionManager>();
+
+builder.Services.AddScoped<EventoService>();
+builder.Services.AddScoped<IEventoService>(sp =>
+    new EventoServiceNotificationDecorator(
+        sp.GetRequiredService<EventoService>(),
+        sp.GetRequiredService<IEventoNotificationService>(),
+        sp.GetRequiredService<IDbRepositoryManager>(),
+        sp.GetRequiredService<ILogger<EventoServiceNotificationDecorator>>()));
 builder.Services.AddScoped<ISeguimientoService, SeguimientoService>();
 
 builder.Services.AddEndpointsApiExplorer();
@@ -95,7 +105,7 @@ builder.Services.AddSwaggerGen(option =>
     option.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         In = ParameterLocation.Header,
-        Description = "Intorduce un token válido",
+        Description = "Intorduce un token vï¿½lido",
         Name = "Authorization",
         Type = SecuritySchemeType.Http,
         BearerFormat = "JWT",
@@ -159,7 +169,7 @@ app.UseExceptionHandler(appError =>
         if (exceptionHandlerFeature?.Error != null)
         {
             var logger = context.RequestServices.GetRequiredService<ILogger<Program>>();
-            logger.LogError(exceptionHandlerFeature.Error, "Error no manejado en la aplicación");
+            logger.LogError(exceptionHandlerFeature.Error, "Error no manejado en la aplicaciï¿½n");
 
             if (!context.Response.HasStarted)
             {

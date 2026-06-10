@@ -45,8 +45,4 @@ public interface IEventoService
 
     Task<TransactionEN> UpdateEstatus(int idEstatus, string idUsuario, EstatusUpdateDto eventos);
 
-    /// <summary>
-    /// Obtiene funcionarios disponibles para gestión
-    /// </summary>
-    Task<IEnumerable<FuncionarioGestion>> ObtenerFuncionariosGestion();
 }

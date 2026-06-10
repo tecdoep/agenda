@@ -11,13 +11,30 @@ public class EstadoRepository(IDatabaseService db) : IRepository<Estado>
     {
         return await _db.GetRowsObject<Estado>("select idEstado,estado from C_Estados", null, false);
     }
-    public Task<Estado?> GetById(int id)
+    public async Task<Estado?> GetById(int id)  
     {
         var Params = new Dictionary<string, object>
         {
             { "@id", id },
         };
 
-        return _db.GetRow<Estado>("select idEstado,estado from C_Estados where idEstado=@id", Params, false);
+        return await _db.GetRow<Estado>("select idEstado,estado from C_Estados where idEstado=@id", Params, false);
+    }
+
+    public async Task<IEnumerable<Estado>> GetByIdsAsync(IEnumerable<int> ids)
+    {
+        var idList = ids.ToList();
+        var parameters = new Dictionary<string, object>();
+        var placeholders = new List<string>();
+
+        for (int i = 0; i < idList.Count; i++)
+        {
+            var name = $"@id{i}";
+            parameters[name] = idList[i];
+            placeholders.Add(name);
+        }
+        var sql = @$"select idEstado,estado from C_Estados where idEstado IN ({string.Join(",", placeholders)})";
+
+        return await _db.GetRowsObject<Estado>(sql, parameters, false);
     }
 }

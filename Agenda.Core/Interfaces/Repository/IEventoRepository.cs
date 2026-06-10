@@ -7,7 +7,6 @@ public interface IEventoRepository
     Task<IEnumerable<Evento>> GetAll(string userId);
     Task<IEnumerable<Evento>> GetTodayTomorroAndTwoDays(string userId);
     Task<IEnumerable<Evento>> GetByFunSeguimiento(string userId);
-    Task<IEnumerable<FuncionarioGestion>> FuncionariosGestion();
     Task<Evento?> GetById(int id, string userId);
     Task<Evento?> GetByIdAndIdFunSeguimiento(int id, string userId);
     Task<Evento?> GetByIdFunSeguimiento(int id, string userId);

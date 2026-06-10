@@ -115,4 +115,21 @@ public class EventoGestionRepository(IDatabaseService db, IDatabaseGestionServic
         where evento_id=@id_evento", Params, false);
     }
 
+    public async Task<List<EventoGestion>> GetGestionByEventsAsync(IEnumerable<int> eventosIds)
+    {
+        var idList = eventosIds.ToList();
+        var parameters = new Dictionary<string, object>();
+        var placeholders = new List<string>();
+
+        for (int i = 0; i < idList.Count; i++)
+        {
+            var name = $"@id{i}";
+            parameters[name] = idList[i];
+            placeholders.Add(name);
+        }
+        var sql = @$"select eg.evento_id as EventoId, eg.funcionario_id as FuncionarioId, eg.agenda_id as AgendaId
+        from Evento_Gestion eg where evento_id IN ({string.Join(",", placeholders)})";
+
+        return await _db.GetRowsObject<EventoGestion>(sql, parameters, false);
+    }
 }

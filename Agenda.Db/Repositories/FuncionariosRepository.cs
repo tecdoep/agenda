@@ -34,4 +34,22 @@ public class FuncionariosRepository(IDatabaseService db) : IFuncionariosReposito
         return _db.GetRow<Funcionario>("SELECT f.id_funcionario AS IdFuncionario,f.nombre_funcionario AS NombreFuncionario,f.tel_funcionario AS TelFuncionario,f.cargo AS Cargo FROM TB_FUNCIONARIOS f WHERE f.id_funcionario=@id", Params, false);
     }
 
+    public async Task<IEnumerable<Funcionario>> GetByIdsAsync(IEnumerable<int> ids)
+    {
+        var idList = ids.ToList();
+        var parameters = new Dictionary<string, object>();
+        var placeholders = new List<string>();
+
+        for (int i = 0; i < idList.Count; i++)
+        {
+            var name = $"@id{i}";
+            parameters[name] = idList[i];
+            placeholders.Add(name);
+        }
+        var sql = @$"select f.id_funcionario AS IdFuncionario, f.nombre_funcionario AS NombreFuncionario, f.tel_funcionario AS TelFuncionario, f.cargo AS Cargo from TB_FUNCIONARIOS f 
+                    where f.id_funcionario IN ({string.Join(",", placeholders)})";
+
+        return await _db.GetRowsObject<Funcionario>(sql, parameters, false);
+    }
+
 }

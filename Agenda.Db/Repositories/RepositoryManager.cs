@@ -17,7 +17,8 @@ public class RepositoryManager(
     ISeguimientoRepository seguimientoRepository,
     IRepository<TipoApoyo> tipoApoyoRepository,
     IRepository<TipoPersona> tipoPersonaRepository,
-    IEventosSharedRepository eventoSharedRepository
+    IEventosSharedRepository eventoSharedRepository,
+    IFuncionariosGestionRepository funcionariosGestionRepository
 ) : IDbRepositoryManager, IDisposable
 {
     private bool _disposed = false;
@@ -36,8 +37,8 @@ public class RepositoryManager(
     public IRepository<TipoApoyo> TipoApoyoRepository { get; } = tipoApoyoRepository;
     public IRepository<TipoPersona> TipoPersonaRepository { get; } = tipoPersonaRepository;
     public IEventosSharedRepository EventoSharedRepository { get; } = eventoSharedRepository;
-
-
+    public IFuncionariosGestionRepository FuncionariosGestionRepository { get; } = funcionariosGestionRepository;
+    
     public void Dispose()
     {
         Dispose(true);
