@@ -3,7 +3,6 @@ using Agenda.Core.Interfaces.Reports;
 using Agenda.Core.Models;
 using Agenda.Core.Reports.Strategies;
 using Agenda.Infrastructure.Mappers;
-using DocumentFormat.OpenXml.Presentation;
 using iText.IO.Font.Constants;
 using iText.Kernel.Font;
 using iText.Kernel.Pdf;
@@ -13,7 +12,7 @@ using iText.Layout.Element;
 using iText.Layout.Properties;
 using Text = iText.Layout.Element.Text;
 
-namespace Agenda.Infrastructure.Context.Reports.Pdf;
+namespace Agenda.Infrastructure.Context.Reports.Agenda.Pdf;
 
 public class PdfTableBuilder
 {
@@ -119,11 +118,11 @@ public class PdfTableBuilder
             {
                 var municipio = evento.Municipio?.municipio ?? "";
                 if (!string.IsNullOrEmpty(municipio))
-                {                    
+                {
                     var paragraph = new Paragraph()
                         .SetTextAlignment(alignment.ToPdfTextAlignment())
                         .SetMultipliedLeading(1.0f);
-                    
+
                     if (!string.IsNullOrEmpty(cellData[i]))
                     {
                         paragraph.Add(new Text(cellData[i]));

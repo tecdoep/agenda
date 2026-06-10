@@ -1,4 +1,5 @@
 ﻿using Agenda.Core.Interfaces.Repository;
+using Agenda.Core.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
@@ -16,8 +17,8 @@ public class MunicipioController(IDbRepositoryManager repositoryManager, ILogger
     private const string _cacheTag = "municipios";
 
     [HttpGet("{idEstado:int}")]
-    [OutputCache(Tags = [_cacheTag])]
-    public async Task<IActionResult> FilterByIdEstado(int idEstado)
+    [OutputCache(Tags = [_cacheTag], Duration = 86400)]
+    public async Task<ActionResult<IEnumerable<Municipio>>> FilterByIdEstado(int idEstado)
     {
         var list = await _repositoryManager.MunicipioRepository.FilterById(idEstado);
         return Ok(list);

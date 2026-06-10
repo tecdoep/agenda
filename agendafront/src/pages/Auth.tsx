@@ -37,6 +37,11 @@ export default function Auth() {
       update(getClaims());
       setLoading(false);
       toast.success("Sesión iniciada exitosamente!");
+      const rol = getClaims()?.find((claim) => claim.key === "rol");
+      if (rol?.value.toLowerCase() === "seguimiento") {
+        navigate("/seguimientos");
+        return;
+      }
       navigate("/dashboard");
     } catch (error) {
       toast.error("Error al iniciar sesión: credeciales no válidas");

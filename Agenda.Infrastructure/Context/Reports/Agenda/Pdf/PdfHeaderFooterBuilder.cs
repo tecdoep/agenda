@@ -10,7 +10,7 @@ using iText.Layout.Element;
 using iText.Layout.Properties;
 using Path = System.IO.Path;
 
-namespace Agenda.Infrastructure.Context.Reports.Pdf;
+namespace Agenda.Infrastructure.Context.Reports.Agenda.Pdf;
 
 public static class PdfHeaderFooterBuilder
 {
@@ -66,7 +66,7 @@ public static class PdfHeaderFooterBuilder
         string logo1Path = Path.Combine(Environment.CurrentDirectory, "Files", "Images", "chiapas.png");
         string logo2Path = Path.Combine(Environment.CurrentDirectory, "Files", "Images", "dif.png");
 
-        var logo1 = new Image(iText.IO.Image.ImageDataFactory.Create(logo1Path)).ScaleToFit(98f,98f);
+        var logo1 = new Image(iText.IO.Image.ImageDataFactory.Create(logo1Path)).ScaleToFit(90f,90f);
         var logo2 = new Image(iText.IO.Image.ImageDataFactory.Create(logo2Path)).SetAutoScale(true);
 
         Cell cellLogoDif = new Cell()

@@ -75,6 +75,38 @@ public class EventoRepository(IDatabaseService db, IDatabaseGestionService dbGes
         from TB_EVENTO where id_evento=@id
         AND funcionario IN (SELECT funcionario_id FROM R_FuncionarioUsuario WHERE user_id = @idUserAuth)", Params, false);
     }
+    public async Task<Evento?> GetByIdAndIdFunSeguimiento(int id, string userId)
+    {
+        var Params = new Dictionary<string, object>
+        {
+            { "@id", id },
+            { "@idUserAuth", userId }
+        };
+
+        return await _db.GetRow<Evento>(@"
+        select id_evento,
+        nombre_evento,
+        fecha,
+        fin,
+        lugar,
+        nombre_contacto,
+        tel_contacto,
+        no_asistentes,
+        idEstado,
+        idMpio,
+        idLocalidad,    
+        idEstatus,
+        funcionario as funcionario_id,
+        idFunSeguimiento,
+        tel_funcionario,
+        tipo_vestimenta,
+        observaciones,
+        acuerdos,      
+        'propietario' as tipoevento,
+        instruccion
+        from TB_EVENTO where id_evento=@id
+        AND idFunSeguimiento IN (SELECT funcionario_id FROM R_FuncionarioUsuario WHERE user_id = @idUserAuth)", Params, false);
+    }
     public async Task<Evento?> GetByIdFunSeguimiento(int id, string userId)
     {
         var Params = new Dictionary<string, object>
@@ -116,6 +148,7 @@ public class EventoRepository(IDatabaseService db, IDatabaseGestionService dbGes
         };
 
         return await _db.GetRowsObject<Evento>(@"
+        DECLARE @Hoy DATE = CAST(GETDATE() AS DATE);
         select id_evento,
         nombre_evento,
         fecha,
@@ -134,12 +167,13 @@ public class EventoRepository(IDatabaseService db, IDatabaseGestionService dbGes
         tipo_vestimenta,
         observaciones,
         acuerdos,
-        DATEDIFF(day,GETDATE(),fecha) as Dia,
+        DATEDIFF(DAY, @Hoy, fecha) AS Dia,
         'propietario' as tipoevento,
         instruccion
         from TB_EVENTO        
         where 
-        fecha >= CAST(GETDATE() AS DATE)  AND fecha <= DATEADD(day, 3, CAST(GETDATE() AS DATE))
+        fecha >= @Hoy
+        AND fecha < DATEADD(DAY, 4, @Hoy)        
         and funcionario in(select funcionario_id from R_FuncionarioUsuario where user_id=@idUserAuth)", Params, false);
     }
 

@@ -1,3 +1,4 @@
+import type { FormatoReporte } from "@/components/ui/dialog-report";
 import { getStatusColor } from "@/features/dashboard/utils/eventUtils";
 import { type Event, TIPOEVENTO } from "@/types/EventoModel";
 import { format } from "date-fns";
@@ -5,7 +6,9 @@ import { es } from "date-fns/locale";
 import {
   ArrowRight,
   Clock,
+  DownloadIcon,
   FileSpreadsheet,
+  Loader,
   MapPin,
   UserIcon,
 } from "lucide-react";
@@ -14,13 +17,15 @@ import { Link } from "react-router-dom";
 interface EventCardProps {
   event: Event;
   showDetails: (event: Event) => void;
+  downloadFicha?: (event: Event, formato: FormatoReporte) => void;  
   isActive?: boolean;
 }
 
 export default function EventCard({
   event,
   showDetails,
-  isActive = false,
+  isActive = false,  
+  downloadFicha,
 }: EventCardProps) {
   return (
     <div
@@ -81,7 +86,7 @@ export default function EventCard({
           </div>
         </div>
       </div>
-      <div className="flex items-center md:justify-end w-full md:w-auto">
+      <div className="flex items-center md:justify-end w-full md:w-auto gap-3">
         <Link
           title="Seguimiento"
           to={`/seguimientos/${event.idEvento}`}
@@ -90,6 +95,26 @@ export default function EventCard({
           Dar seguimiento
           <ArrowRight size={18} />
         </Link>
+        {downloadFicha && (
+          <button
+            title="Descargar ficha de seguimiento"
+            onClick={() => downloadFicha(event, "PDF")}
+            className="w-full md:w-40 bg-primary text-white py-3 px-3 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 hover:bg-pink-500 transition-all duration-300 shadow-xl shadow-slate-200 active:scale-[0.97]"
+            disabled={isActive}
+          >
+            {isActive ? (
+              <>
+                <Loader className="h-4 w-4 mr-2 animate-spin" />
+                Descargando...
+              </>
+            ) : (
+              <>
+                <DownloadIcon size={18} />
+                Ficha
+              </>
+            )}
+          </button>
+        )}
       </div>
     </div>
   );

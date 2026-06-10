@@ -26,6 +26,7 @@ public class EventosSharedRepository(IDatabaseService db) : IEventosSharedReposi
         };
 
         return await _db.GetRowsObject<Evento>(@"
+       DECLARE @Hoy DATE = CAST(GETDATE() AS DATE);
        SELECT 
             e.id_evento as id,
             e.nombre_evento as nombre_evento,
@@ -44,7 +45,7 @@ public class EventosSharedRepository(IDatabaseService db) : IEventosSharedReposi
             e.tipo_vestimenta,
             e.observaciones,
             e.acuerdos,
-            DATEDIFF(day, GETDATE(), e.fecha) as Dias_restantes,
+            DATEDIFF(DAY, @Hoy, e.fecha) AS Dias_restantes,
             'compartido' as tipoevento,
             f.id_funcionario as compartidoid,
             f.nombre_funcionario as compartidonombre,
@@ -64,6 +65,7 @@ public class EventosSharedRepository(IDatabaseService db) : IEventosSharedReposi
         };
 
         return await _db.GetRowsObject<Evento>(@"
+       DECLARE @Hoy DATE = CAST(GETDATE() AS DATE);
        SELECT 
             e.id_evento as id,
             e.nombre_evento as nombre_evento,
@@ -82,7 +84,7 @@ public class EventosSharedRepository(IDatabaseService db) : IEventosSharedReposi
             e.tipo_vestimenta,
             e.observaciones,
             e.acuerdos,
-            DATEDIFF(day, GETDATE(), e.fecha) as Dias_restantes,
+            DATEDIFF(DAY, @Hoy, e.fecha) AS Dias_restantes,
             'compartido' as tipoevento,
             f.id_funcionario as compartidoid,
             f.nombre_funcionario as compartidonombre,
@@ -91,7 +93,8 @@ public class EventosSharedRepository(IDatabaseService db) : IEventosSharedReposi
         INNER JOIN R_EventoFuncionario ef ON e.id_evento = ef.idEvento
         INNER JOIN TB_FUNCIONARIOS f ON e.funcionario = f.id_funcionario 
         WHERE 
-        e.fecha >= CAST(GETDATE() AS DATE)  AND e.fecha <= DATEADD(day, 2, CAST(GETDATE() AS DATE))
+        e.fecha >= @Hoy
+        AND e.fecha <= DATEADD(DAY, 2, @Hoy)        
         AND ef.idFuncionario = @idUserAuth
         order by fecha desc", Params, false);
     }

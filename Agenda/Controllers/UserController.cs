@@ -2,6 +2,7 @@
 using Agenda.Core.Extensions;
 using Agenda.Core.Interfaces.Repository;
 using Agenda.Core.Interfaces.Service;
+using Agenda.Core.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
@@ -17,6 +18,7 @@ public class UserController(IDbRepositoryManager repositoryManager, IJwtService 
     private readonly ILogger<UserController> _logger = logger;
     private readonly IOutputCacheStore _outputCacheStore = outputCacheStore;
     private const string _cacheTag = "users";
+    private const string _cacheTagLoggedInUser = "logged_user";
 
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] Login login)
@@ -45,7 +47,7 @@ public class UserController(IDbRepositoryManager repositoryManager, IJwtService 
     }
 
     [HttpPost("register"), Authorize]
-    public async Task<IActionResult> Register([FromBody] UsuarioCreateDto dto)
+    public async Task<ActionResult<TransactionEN>> Register([FromBody] UsuarioCreateDto dto)
     {
         if (!ModelState.IsValid)
         {
@@ -79,7 +81,7 @@ public class UserController(IDbRepositoryManager repositoryManager, IJwtService 
     }
 
     [HttpPut("{id:int}"), Authorize]
-    public async Task<IActionResult> Update(int id, [FromBody] UsuarioUpdateDto dto)
+    public async Task<ActionResult<TransactionEN>> Update(int id, [FromBody] UsuarioUpdateDto dto)
     {
         if (!ModelState.IsValid)
         {
@@ -140,7 +142,7 @@ public class UserController(IDbRepositoryManager repositoryManager, IJwtService 
 
     [HttpGet, Authorize]
     [OutputCache(Tags = [_cacheTag])]
-    public async Task<IActionResult> GetAllUsers()
+    public async Task<ActionResult<List<UsuarioResponseDto>>> GetAllUsers()
     {
         var users = await _repositoryManager.UsuarioRepository.GetAll();
 
@@ -154,8 +156,8 @@ public class UserController(IDbRepositoryManager repositoryManager, IJwtService 
     }
 
     [HttpGet("logged"), Authorize]
-    [OutputCache(Tags = [_cacheTag])]
-    public async Task<IActionResult> GetLoggedUser()
+    [OutputCache(Tags = [_cacheTagLoggedInUser])]
+    public async Task<ActionResult<UsuarioResponseDto>> GetLoggedUser()
     {
         var idUserAuth = User.FindFirst("id")?.Value ?? "0";
         var user = await _repositoryManager.UsuarioRepository.GetById(Int32.Parse(idUserAuth));
@@ -170,7 +172,7 @@ public class UserController(IDbRepositoryManager repositoryManager, IJwtService 
     }
 
     [HttpPut("profile"), Authorize]
-    public async Task<IActionResult> UpdateProfile([FromBody] UserProfile perfil)
+    public async Task<ActionResult<TransactionEN>> UpdateProfile([FromBody] UserProfile perfil)
     {
         if (!ModelState.IsValid)
         {
@@ -201,8 +203,9 @@ public class UserController(IDbRepositoryManager repositoryManager, IJwtService 
     }
 
     [HttpDelete("{id:int}"), Authorize]
-    public async Task<IActionResult> Delete(int id) {
-        
+    public async Task<ActionResult<TransactionEN>> Delete(int id)
+    {
+
         var idUserAuth = User.FindFirst("id")?.Value;
 
         if (string.IsNullOrEmpty(idUserAuth))
@@ -220,7 +223,7 @@ public class UserController(IDbRepositoryManager repositoryManager, IJwtService 
         }
 
         var result = await _repositoryManager.UsuarioRepository.DeleteUser(id);
-        
+
         if (!result.Success)
         {
             _logger.LogWarning("Ocurrio un error al eliminar el usuario con id: {id}", id);

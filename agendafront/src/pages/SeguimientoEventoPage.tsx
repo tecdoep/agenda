@@ -21,6 +21,7 @@ import { useSeguimientoCatalogos } from "@/features/seguimientos/hooks/useSeguim
 import { useEstatus } from "@/hooks/useEstatus";
 import type { SeguimientoApoyo } from "@/types/EventoModel";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import {
@@ -47,6 +48,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 const seguimientoSchema = z.object({
+  proyectoDonacion: z.string(),
   acuerdos: z.string().min(1, "Los acuerdos son requeridos"),
   resultados: z.string().min(1, "Los resultados son requeridos"),
   observaciones: z.string(),
@@ -95,7 +97,7 @@ export default function SeguimientoEventoPage() {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [viewingImage, setViewingImage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { seguimientoData, isLoading, idEvento, refetch } = useSeguimiento();
+  const { seguimientoData, isLoading, idEvento } = useSeguimiento();
   const { data: estatusList } = useEstatus();
   const { tiposApoyo, tiposPersona, isLoadingCatalogos } =
     useSeguimientoCatalogos();
@@ -115,6 +117,7 @@ export default function SeguimientoEventoPage() {
     resolver: zodResolver(seguimientoSchema),
     mode: "onChange",
     defaultValues: {
+      proyectoDonacion: "",
       acuerdos: "",
       resultados: "",
       observaciones: "",
@@ -128,12 +131,12 @@ export default function SeguimientoEventoPage() {
   const [hombres, setHombres] = useState(0);
   const [mujeres, setMujeres] = useState(0);
   const [otros, setOtros] = useState(0);
-
   const [personas, setPersonas] = useState<PersonaRow[]>([]);
   const [selectedPersona, setSelectedPersona] = useState("");
-
   const [isSaving, setIsSaving] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
   const hasSyncedRef = useRef(false);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     if (existingSeg && !hasSyncedRef.current) {
@@ -142,6 +145,7 @@ export default function SeguimientoEventoPage() {
         acuerdos: existingSeg.acuerdos || "",
         resultados: existingSeg.resultados || "",
         observaciones: existingSeg.observaciones || "",
+        proyectoDonacion: existingSeg.proyecto || "",
         mejoras: existingSeg.mejoras || "",
         estatus_id: String(existingSeg.estatus_Id ?? ""),
       });
@@ -242,6 +246,7 @@ export default function SeguimientoEventoPage() {
     setIsSaving(true);
     try {
       const formData = new FormData();
+      formData.append("proyectoDonacion", data.proyectoDonacion);
       formData.append("acuerdos", data.acuerdos);
       formData.append("estatus_id", data.estatus_id);
       formData.append("resultados", data.resultados);
@@ -275,26 +280,29 @@ export default function SeguimientoEventoPage() {
       const config = { headers: { "Content-Type": "multipart/form-data" } };
 
       if (isEditing) {
-        await agendaApi.put(
+        const response = await agendaApi.put(
           `/eventos/${idEvento}/Seguimiento/${existingSeg.id}`,
           formData,
           config,
         );
         hasSyncedRef.current = false;
-        await refetch();
+        const updatedData = response.data;
+        queryClient.setQueryData(["seguimiento", idEvento], updatedData);
         toast.success("Seguimiento actualizado correctamente.");
       } else {
-        await agendaApi.post(
+        const response = await agendaApi.post(
           `/eventos/${idEvento}/Seguimiento`,
           formData,
           config,
         );
         hasSyncedRef.current = false;
-        await refetch();
+        const newSeguimiento = response.data;
+        queryClient.setQueryData(["seguimiento", idEvento], newSeguimiento);
         toast.success("Seguimiento guardado correctamente.");
       }
-    } catch {
+    } catch (error: any) {
       toast.error("Ocurrió un error al guardar el seguimiento.");
+      setServerError(JSON.stringify(error?.response?.data?.errors));
     } finally {
       setIsSaving(false);
     }
@@ -448,9 +456,35 @@ export default function SeguimientoEventoPage() {
         {/* Formulario de seguimiento */}
         <form onSubmit={handleSubmit(onSubmit)}>
           <Card className="shadow-md">
+            {serverError && (
+              <p className="text-sm text-destructive w-full bg-destructive/10 p-3">
+                {serverError}
+              </p>
+            )}
             <CardHeader>
-              <CardTitle>
+              <CardTitle className="flex justify-between ">
                 {isEditing ? "Editar Seguimiento" : "Nuevo Seguimiento"}
+                {existingSeg?.estatus_Id}
+                <div className="flex justify-end  gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => navigate(-1)}
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                    Cancelar
+                  </Button>
+                  {existingSeg?.estatus_Id != "3" && (
+                    <Button type="submit" disabled={isSaving}>
+                      {isSaving ? (
+                        <Loader className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Save className="h-4 w-4" />
+                      )}
+                      {isEditing ? "Actualizar" : "Guardar"}
+                    </Button>
+                  )}
+                </div>
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
@@ -481,6 +515,19 @@ export default function SeguimientoEventoPage() {
               </div>
               {/* Textareas apilados */}
               <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="resultados">Proyecto / Donación:</Label>
+                  <Input
+                    type="text"
+                    placeholder="Nombre del proyecto o Donación"
+                    {...register("proyectoDonacion")}
+                  />
+                  {errors.resultados && (
+                    <p className="text-sm text-destructive">
+                      {errors.resultados.message}
+                    </p>
+                  )}
+                </div>
                 <div className="space-y-2">
                   <Label htmlFor="acuerdos">Acuerdos</Label>
                   <Textarea
@@ -709,7 +756,7 @@ export default function SeguimientoEventoPage() {
                   </div>
                 )}
               </div>
-              <div className="flex items-center">
+              <div className="flex items-center ">
                 <Paperclip className="h-6 w-6 mr-2 text-teal-600" />
                 <h2 className="text-xl font-bold">Anexos</h2>
               </div>
@@ -810,14 +857,16 @@ export default function SeguimientoEventoPage() {
                   <ArrowLeft className="h-4 w-4" />
                   Cancelar
                 </Button>
-                <Button type="submit" disabled={isSaving}>
-                  {isSaving ? (
-                    <Loader className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Save className="h-4 w-4" />
-                  )}
-                  {isEditing ? "Actualizar" : "Guardar"}
-                </Button>
+                {existingSeg?.estatus_Id != "3" && (
+                  <Button type="submit" disabled={isSaving}>
+                    {isSaving ? (
+                      <Loader className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Save className="h-4 w-4" />
+                    )}
+                    {isEditing ? "Actualizar" : "Guardar"}
+                  </Button>
+                )}
               </div>
             </CardContent>
           </Card>

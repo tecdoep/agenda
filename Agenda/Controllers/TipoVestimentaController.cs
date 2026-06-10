@@ -1,4 +1,5 @@
 ﻿using Agenda.Core.Interfaces.Repository;
+using Agenda.Core.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
@@ -17,7 +18,7 @@ public class TipoVestimentaController(IDbRepositoryManager repositoryManager, IL
 
     [HttpGet]
     [OutputCache(Tags = [_cacheTag])]
-    public async Task<IActionResult> Index()
+    public async Task<ActionResult<IEnumerable<TipoVestimenta>>> Index()
     {
         var list = await _repositoryManager.TipoVestimentaRepository.GetAll();
         return Ok(list);

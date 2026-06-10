@@ -8,13 +8,14 @@ namespace Agenda.Core.Dtos.Seguimiento;
 public class SeguimientoResponseDto
 {
     public int Id { get; set; }
+    public string Proyecto { get; set; } = string.Empty;
     public string Acuerdos { get; set; } = string.Empty;
     public string Resultados { get; set; } = string.Empty;
     public string Observaciones { get; set; } = string.Empty;
     public string Mejoras { get; set; } = string.Empty;
     public int Estatus_Id { get; set; }
     public int EventoId { get; set; }
-    public string Estatus { get; set; }=string.Empty;
+    public string Estatus { get; set; } = string.Empty;
     public List<Apoyos> SeguimientoApoyo { get; set; } = [];
     public List<TipoPersonaDto> SeguimientoPersona { get; set; } = [];
     public List<string> Imagenes { get; set; } = [];

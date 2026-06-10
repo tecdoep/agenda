@@ -91,14 +91,14 @@ public class SeguimientoService(IDbRepositoryManager repositoryManager, ILogger<
 
         seguimiento.SeguimientosTiposApoyo = await tiposApoyoTask;
         seguimiento.SeguimientosTiposPersona = await tiposPersonaTask;
-        seguimiento.Estatus= await tipoEstatusTask;
+        seguimiento.Estatus = await tipoEstatusTask;
     }
 
     public async Task<TransactionEN> Create(int eventoId, SeguimientoCreateDto dto, string userId)
     {
         try
         {
-            var evento = await _repositoryManager.EventoRepository.GetById(eventoId, userId) ?? throw new Exception("Evento no encontrado o el usuario no tiene acceso");
+            var evento = await _repositoryManager.EventoRepository.GetByIdAndIdFunSeguimiento(eventoId, userId) ?? throw new Exception("Evento no encontrado o el usuario no tiene acceso");
 
             var seguimiento = dto.ToModel();
 
@@ -153,6 +153,11 @@ public class SeguimientoService(IDbRepositoryManager repositoryManager, ILogger<
         {
             var existingSeguimiento = await _repositoryManager.SeguimientoRepository.GetById(idSeguimiento) ?? throw new Exception("Seguimiento no encontrado");
 
+            if (existingSeguimiento.Estatus_id == 3)
+            {
+                throw new Exception("No se puede actualizar un seguimiento con estatus Finalizado");
+            }
+
             dto.Id = idSeguimiento;
             var seguimiento = dto.ToModel();
 
@@ -179,7 +184,7 @@ public class SeguimientoService(IDbRepositoryManager repositoryManager, ILogger<
 
             var seguimientoApoyos = JsonConvert.DeserializeObject<List<SeguimientoApoyosCreateDto>>(dto.SeguimientoApoyo) ?? [];
             var seguimientoPersonas = JsonConvert.DeserializeObject<List<SeguimientoTipoPersonaCreateDto>>(dto.SeguimientoPersona) ?? [];
-            var eliminarImagenes= JsonConvert.DeserializeObject<List<string>>(dto.ImagenesEliminar) ?? [];
+            var eliminarImagenes = JsonConvert.DeserializeObject<List<string>>(dto.ImagenesEliminar) ?? [];
 
             foreach (var imagen in eliminarImagenes)
             {

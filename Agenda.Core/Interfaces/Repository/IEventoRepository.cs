@@ -9,6 +9,7 @@ public interface IEventoRepository
     Task<IEnumerable<Evento>> GetByFunSeguimiento(string userId);
     Task<IEnumerable<FuncionarioGestion>> FuncionariosGestion();
     Task<Evento?> GetById(int id, string userId);
+    Task<Evento?> GetByIdAndIdFunSeguimiento(int id, string userId);
     Task<Evento?> GetByIdFunSeguimiento(int id, string userId);
     Task<TransactionEN> Insert(Evento evento);
     Task<TransactionEN> Update(Evento evento, Evento eventoExist);

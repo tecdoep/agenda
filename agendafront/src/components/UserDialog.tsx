@@ -285,7 +285,7 @@ export function UserDialog({
                       control={control}
                       render={({ field }) => (
                         <div className=" flex flex-row gap-4  pb-3 ">
-                          {["Capturista", "Admin"].map((rol) => (
+                          {["Capturista", "Admin", "Seguimiento"].map((rol) => (
                             <button
                               key={rol}
                               type="button"

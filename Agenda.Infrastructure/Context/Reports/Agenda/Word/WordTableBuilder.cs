@@ -6,7 +6,7 @@ using Agenda.Infrastructure.Mappers;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 
-namespace Agenda.Infrastructure.Context.Reports.Word;
+namespace Agenda.Infrastructure.Context.Reports.Agenda.Word;
 
 public class WordTableBuilder
 {

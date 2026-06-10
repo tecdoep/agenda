@@ -1,4 +1,5 @@
 ﻿using Agenda.Core.Dtos.Reporte;
+using Agenda.Core.Dtos.Seguimiento;
 using Agenda.Core.Enums;
 using Agenda.Core.Interfaces.Reports;
 using Agenda.Core.Interfaces.Repository;
@@ -78,6 +79,26 @@ public class ReportService(IReportGeneratorFactory factory, IDbRepositoryManager
         };
 
         var fileName = $"report_{req.Format.ToString().ToLower()}_{DateTime.UtcNow:yyyyMMddHHmm}.{ext}";
+        return (bytes, contentType, fileName);
+    }
+
+    public async Task<(byte[] content, string contentType, string fileName)> GenerateReportByEventoIdAsync(
+        EventoConSeguimientosDto seguimientoDto,
+        ReportFormat format,
+        CancellationToken ct = default
+    )
+    {
+        var generator = _factory.GetGenerator(format);
+        var bytes = await generator.GenerateReportByEventoIdAsync(seguimientoDto, ct);
+        var (contentType, ext) = format switch
+        {
+            ReportFormat.Word => ("application/vnd.openxmlformats-officedocument.wordprocessingml.document", "docx"),
+            ReportFormat.Excel => ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx"),
+            ReportFormat.Pdf => ("application/pdf", "pdf"),
+            _ => ("application/octet-stream", "bin")
+        };
+
+        var fileName = $"report_{format.ToString().ToLower()}_{DateTime.UtcNow:yyyyMMddHHmm}.{ext}";
         return (bytes, contentType, fileName);
     }
 }

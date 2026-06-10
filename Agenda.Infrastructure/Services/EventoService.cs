@@ -129,6 +129,11 @@ public class EventoService(
 
         await EnviarNotificacionEventoCreado(result.Id, evento);
 
+        if (evento.idFunSeguimiento != null)
+        {
+            await EnviarNotificacionSeguimiento(result.Id, evento);
+        }
+
         return new TransactionEN<EventoResponseDto>
         {
             Success = true,
@@ -173,6 +178,10 @@ public class EventoService(
         {
             await ActualizarFuncionariosGestion(evento, dto.FuncionariosGestionIds);
             await EnviarNotificacionEventoActualizado(eventoId, evento);
+            if(eventoExist.idFunSeguimiento!=evento.idFunSeguimiento)
+            {
+               await EnviarNotificacionSeguimiento(eventoId, evento);
+            }
         }
         catch (Exception ex)
         {
@@ -472,6 +481,20 @@ public class EventoService(
             _logger.LogWarning(ex, "No se pudo enviar notificación de evento actualizado {EventoId}", eventoId);
         }
     }
+    private async Task EnviarNotificacionSeguimiento(int eventoId, Evento evento)
+    {
+        try
+        {
+            var vestimentaCat = await _repositoryManager.TipoVestimentaRepository.GetById(evento.tipo_vestimenta ?? 0);
+            evento.vestimenta = vestimentaCat?.tipo_vestimenta ?? "";
+            await _notificationService.NotificarSeguimientoEvento(eventoId, evento);
 
+            _logger.LogInformation("Notificación de seguimiento de evento enviada: {EventoId}", eventoId);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "No se pudo enviar notificación de seguimiento de evento {EventoId}", eventoId);
+        }
+    }
     #endregion
 }

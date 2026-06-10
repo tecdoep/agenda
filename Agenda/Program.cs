@@ -120,6 +120,12 @@ builder.Services.AddSwaggerGen(option =>
 builder.Services.AddOutputCache(options =>
 {
     options.DefaultExpirationTimeSpan = TimeSpan.FromSeconds(60);
+    options.AddPolicy("UserPolicy", policy =>
+       policy.VaryByValue(context =>
+       {
+           var userId = context.User.FindFirst("id")?.Value ?? "anon";
+           return new KeyValuePair<string, string>("userId", userId);
+       }));
 });
 
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
@@ -138,6 +144,8 @@ builder.Services.AddCors(options =>
               .AllowAnyHeader();
     });
 });
+
+
 
 var app = builder.Build();
 
@@ -183,6 +191,7 @@ app.UseSwagger();
 app.UseSwaggerUI(options =>
 {
     options.SwaggerEndpoint("/agenda_prod/swagger/v1/swagger.json", "v1");
+    //options.SwaggerEndpoint("/agenda_backend/swagger/v1/swagger.json", "v1");
     //options.SwaggerEndpoint("/swagger/v1/swagger.json", "v1");
     options.ConfigObject.Filter = "true";
 });

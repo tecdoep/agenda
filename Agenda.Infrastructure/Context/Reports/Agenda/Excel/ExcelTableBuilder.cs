@@ -4,7 +4,7 @@ using Agenda.Core.Models;
 using Agenda.Core.Reports.Strategies;
 using ClosedXML.Excel;
 
-namespace Agenda.Infrastructure.Context.Reports.Excel;
+namespace Agenda.Infrastructure.Context.Reports.Agenda.Excel;
 
 public class ExcelTableBuilder
 {

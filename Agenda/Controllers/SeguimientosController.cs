@@ -1,4 +1,5 @@
-﻿using Agenda.Core.Interfaces.Service;
+﻿using Agenda.Core.Dtos.Evento;
+using Agenda.Core.Interfaces.Service;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
@@ -22,8 +23,8 @@ public class SeguimientosController(
 
 
     [HttpGet]
-    [OutputCache(Tags = [_cacheTag])]
-    public async Task<IActionResult> Index()
+    [OutputCache(Tags = [_cacheTag], PolicyName = "UserPolicy")]
+    public async Task<ActionResult<EventoConEstatusSeguimientosDto>> Index()
     {
         var idUserAuth = User.FindFirst("id")?.Value;
 

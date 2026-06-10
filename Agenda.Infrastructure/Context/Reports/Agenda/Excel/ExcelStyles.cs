@@ -1,6 +1,6 @@
 ﻿using ClosedXML.Excel;
 
-namespace Agenda.Infrastructure.Context.Reports.Excel;
+namespace Agenda.Infrastructure.Context.Reports.Agenda.Excel;
 
 public static class ExcelStyles
 {

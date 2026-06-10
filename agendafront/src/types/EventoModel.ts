@@ -52,6 +52,7 @@ export interface Seguimiento extends Event {
       id?: number;
       estatus_Id?: string;
       estatus?: string;
+      proyecto: string;
       acuerdos: string;
       resultados: string;
       observaciones: string;

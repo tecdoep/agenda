@@ -1,7 +1,9 @@
 using Agenda.Core.Dtos.Seguimiento;
 using Agenda.Core.Interfaces.Service;
+using Agenda.Core.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 
 namespace Agenda.Controllers;
 
@@ -12,9 +14,11 @@ public class SeguimientoController(ISeguimientoService seguimientoService, ILogg
 {
     private readonly ISeguimientoService _seguimientoService = seguimientoService;
     private readonly ILogger<SeguimientoController> _logger = logger;
+    private const string _cacheTag = "seguimientos";
 
     [HttpGet]
-    public async Task<IActionResult> GetByEvento(int eventoId)
+    [OutputCache(Tags = [_cacheTag])]
+    public async Task<ActionResult<EventoConSeguimientosDto>> GetByEvento(int eventoId)
     {
         var idUserAuth = User.FindFirst("id")?.Value;
 
@@ -31,11 +35,11 @@ public class SeguimientoController(ISeguimientoService seguimientoService, ILogg
             return NotFound(new { message = "Evento no autorizado o no encontrado" });
         }
 
-        return Ok(eventoConSeguimientos);
+        return eventoConSeguimientos;
     }
 
     [HttpGet("{id:int}")]
-    public async Task<IActionResult> GetById(int eventoId, int id)
+    public async Task<ActionResult<Seguimiento>> GetById(int eventoId, int id)
     {
         var idUserAuth = User.FindFirst("id")?.Value;
 
@@ -52,11 +56,11 @@ public class SeguimientoController(ISeguimientoService seguimientoService, ILogg
             return NotFound(new { message = "Seguimiento no encontrado" });
         }
 
-        return Ok(seguimiento);
+        return seguimiento;
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create(int eventoId, [FromForm] SeguimientoCreateDto seguimientoDto)
+    public async Task<ActionResult<EventoConSeguimientosDto>> Create(int eventoId, [FromForm] SeguimientoCreateDto seguimientoDto)
     {
         var idUserAuth = User.FindFirst("id")?.Value;
         if (idUserAuth == null)
@@ -72,11 +76,13 @@ public class SeguimientoController(ISeguimientoService seguimientoService, ILogg
             return BadRequest(new { message = result.Message });
         }
 
-        return Ok(result);
+        var seguimientoCreado = await _seguimientoService.GetByEventoId(eventoId, idUserAuth);
+
+        return Ok(seguimientoCreado);
     }
 
     [HttpPut("{idseguimiento:int}")]
-    public async Task<IActionResult> Update(int eventoId, int idseguimiento, [FromForm] SeguimientoUpdateDto seguimientoDto)
+    public async Task<ActionResult<EventoConSeguimientosDto>> Update(int eventoId, int idseguimiento, [FromForm] SeguimientoUpdateDto seguimientoDto)
     {
         var idUserAuth = User.FindFirst("id")?.Value;
 
@@ -92,8 +98,9 @@ public class SeguimientoController(ISeguimientoService seguimientoService, ILogg
         {
             return BadRequest(new { message = result.Message });
         }
+        var seguimientoActualizado = await _seguimientoService.GetByEventoId(eventoId, idUserAuth);
 
-        return Ok(result);
+        return Ok(seguimientoActualizado);
     }
 
     [HttpGet("uploads/{idSeguimiento}/{namefile}")]

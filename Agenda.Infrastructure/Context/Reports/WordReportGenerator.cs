@@ -1,7 +1,8 @@
-﻿using Agenda.Core.Enums;
+﻿using Agenda.Core.Dtos.Seguimiento;
+using Agenda.Core.Enums;
 using Agenda.Core.Interfaces.Reports;
 using Agenda.Core.Models;
-using Agenda.Infrastructure.Context.Reports.Word;
+using Agenda.Infrastructure.Context.Reports.Agenda.Word;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using Microsoft.AspNetCore.Hosting;
@@ -61,5 +62,10 @@ public class WordReportGenerator(IWebHostEnvironment env) : IReportGenerator
         }
 
         return mainPart.Document.Body!;
+    }
+
+    public Task<byte[]> GenerateReportByEventoIdAsync(EventoConSeguimientosDto seguimientoDto, CancellationToken ct = default)
+    {
+        throw new NotImplementedException();
     }
 }

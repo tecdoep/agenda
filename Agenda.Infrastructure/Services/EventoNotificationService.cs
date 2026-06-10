@@ -101,6 +101,32 @@ public class EventoNotificationService(
             _logger.LogError(ex, "Error al encolar notificación de evento cancelado. EventoId: {EventoId}", eventoId);
         }
     }
+    public async Task NotificarSeguimientoEvento(int eventoId, Evento evento)
+    {
+        try
+        {
+            var correos = await ObtenerCorreosFuncionarios([evento.idFunSeguimiento ?? 0]);
+
+            if (correos.Length > 0)
+            {
+                var emailMessage = new EmailMessage
+                {
+                    To = correos,
+                    Subject = $"Seguimiento de Evento Asignado: {evento.nombre_evento}",
+                    Body = GenerarHtmlNotificacionEvento(evento, "seguimiento"),
+                    IsHtml = true
+                };
+
+                _backgroundEmailService.QueueEmail(emailMessage);
+                _logger.LogInformation("Notificación de seguimiento de evento encolada. EventoId: {EventoId}, Destinatarios: {Count}",
+                    eventoId, correos.Length);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al encolar notificación de seguimiento de evento. EventoId: {EventoId}", eventoId);
+        }
+    }
 
     /// <summary>
     /// Obtiene los correos electrónicos de los funcionarios asignados
@@ -163,6 +189,7 @@ public class EventoNotificationService(
             "creado" => "#4CAF50",      // Verde
             "actualizado" => "#2196F3", // Azul
             "cancelado" => "#f44336",   // Rojo
+            "seguimiento" => "#FF9800", // Naranja
             _ => "#9E9E9E"              // Gris
         };
 
@@ -171,6 +198,7 @@ public class EventoNotificationService(
             "creado" => "✓",
             "actualizado" => "ⓘ",
             "cancelado" => "✕",
+            "seguimiento" => "🔔",
             _ => "•"
         };
 
@@ -311,4 +339,6 @@ public class EventoNotificationService(
 </body>
 </html>";
     }
+
+   
 }

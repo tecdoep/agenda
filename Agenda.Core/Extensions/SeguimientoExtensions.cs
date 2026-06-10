@@ -14,6 +14,7 @@ public static class SeguimientoExtensions
     {
         return new Seguimiento
         {
+            Proyecto = dto.ProyectoDonacion,
             Acuerdos = dto.Acuerdos,
             Resultados = dto.Resultados,
             Observaciones = dto.Observaciones,
@@ -27,6 +28,7 @@ public static class SeguimientoExtensions
         return new Seguimiento
         {
             Id = dto.Id,
+            Proyecto = dto.ProyectoDonacion,
             Acuerdos = dto.Acuerdos,
             Resultados = dto.Resultados,
             Observaciones = dto.Observaciones,
@@ -85,7 +87,7 @@ public static class SeguimientoExtensions
             TelFuncionario = evento.TelFuncionario,
             IdTipoVestimenta = evento.IdTipoVestimenta,
             NombreVestimenta = evento.NombreVestimenta,
-            Observaciones = evento.Observaciones,            
+            Observaciones = evento.Observaciones,
             Acuerdos = evento.Acuerdos,
             Color = evento.Color,
             Dia = evento.Dia,
@@ -108,6 +110,7 @@ public static class SeguimientoExtensions
         return new SeguimientoResponseDto
         {
             Id = seguimiento.Id,
+            Proyecto = seguimiento.Proyecto,
             Acuerdos = seguimiento.Acuerdos,
             Resultados = seguimiento.Resultados,
             Observaciones = seguimiento.Observaciones,

@@ -19,7 +19,7 @@ public class TipoPersonaController(IDbRepositoryManager repositoryManager, ILogg
 
     [HttpGet]
     [OutputCache(Tags = [_cacheTag])]
-    public async Task<IActionResult> Index()
+    public async Task<ActionResult<IEnumerable<TipoPersona>>> Index()
     {
         var list = await _repositoryManager.TipoPersonaRepository.GetAll();
         return Ok(list);
@@ -27,7 +27,7 @@ public class TipoPersonaController(IDbRepositoryManager repositoryManager, ILogg
 
     [HttpPost]
     [OutputCache(Tags = [_cacheTag])]
-    public async Task<IActionResult> Create([FromBody] TipoPersonaCreateUpdateDto tipoPersona)
+    public async Task<ActionResult<TransactionEN>> Create([FromBody] TipoPersonaCreateUpdateDto tipoPersona)
     {
         var idUserAuth = User.FindFirst("id")?.Value;
         
@@ -59,7 +59,7 @@ public class TipoPersonaController(IDbRepositoryManager repositoryManager, ILogg
 
     [HttpPut("{id:int}")]
     [OutputCache(Tags = [_cacheTag])]
-    public async Task<IActionResult> Update(int id, [FromBody] TipoPersonaCreateUpdateDto tipoPersona)
+    public async Task<ActionResult<TransactionEN>> Update(int id, [FromBody] TipoPersonaCreateUpdateDto tipoPersona)
     {
         var idUserAuth = User.FindFirst("id")?.Value;
 
@@ -91,7 +91,7 @@ public class TipoPersonaController(IDbRepositoryManager repositoryManager, ILogg
 
     [HttpDelete("{id:int}")]
     [OutputCache(Tags = [_cacheTag])]
-    public async Task<IActionResult> Delete(int id)
+    public async Task<ActionResult<TransactionEN>> Delete(int id)
     {
         var idUserAuth = User.FindFirst("id")?.Value;
 

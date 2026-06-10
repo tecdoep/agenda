@@ -54,6 +54,11 @@ const baseNavItems: NavItem[] = [
   { title: "Seguimientos", url: "/seguimientos", icon: Handshake },
 ];
 
+const seguimientoNavItems: NavItem[] = [
+  { title: "Mi Pérfil", url: "/profile", icon: User },
+  { title: "Seguimientos", url: "/seguimientos", icon: Handshake },
+];
+
 const adminNavItems: NavItem[] = [
   { title: "Usuarios", url: "/users", icon: Users },
   {
@@ -104,7 +109,11 @@ export function AppSidebar() {
   const userRole = rolClaim?.value.toLowerCase();
 
   const navItems =
-    userRole === "admin" ? [...baseNavItems, ...adminNavItems] : baseNavItems;
+    userRole === "admin"
+      ? [...baseNavItems, ...adminNavItems]
+      : userRole === "seguimiento"
+        ? seguimientoNavItems
+        : baseNavItems;
 
   return (
     <Sidebar collapsible="icon">
