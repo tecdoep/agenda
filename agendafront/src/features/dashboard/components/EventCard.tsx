@@ -71,13 +71,6 @@ export default function EventCard({
               <MapPin size={12} />
               {event?.nombreMunicipio}
             </div>
-
-            {event.tipoEvento === TIPOEVENTO.compartido && (
-              <div className="flex items-center gap-1">
-                <FileSpreadsheet size={12} />
-                Compartido por {event?.nombreFuncionario}
-              </div>
-            )}
           </div>
 
           <div className="mt-2 pt-2 border-t border-slate-100 flex justify-start items-start gap-4 flex-col md:flex-row ">
@@ -94,6 +87,12 @@ export default function EventCard({
               </span>
             </div>
             <div className="flex">
+              {event.tipoEvento === TIPOEVENTO.compartido && (
+                <span className="text-xs inline-flex bg-amber-100 text-amber-700 shadow items-center gap-1.5 px-3 py-0.5 rounded-full">
+                  <FileSpreadsheet size={12} />
+                  Compartido por
+                </span>
+              )}
               <span className="text-xs inline-flex bg-green-100 text-green-700 shadow items-center gap-1.5 px-2 py-0.5 rounded-full">
                 <UserIcon size={12} />
                 {event?.nombreFuncionario}

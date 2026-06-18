@@ -51,6 +51,7 @@ public class Evento
 
     // Relación muchos-a-muchos con FuncionariosGestion
     public List<EventoGestion> EventosGestion { get; set; } = [];
+    public List<EventoFuncionario> FuncionariosCompartidos { get; set; } = [];
 
     // Relación 1:N con Seguimientos (un Evento puede tener muchos Seguimientos)
     public List<Seguimiento> Seguimientos { get; set; } = [];

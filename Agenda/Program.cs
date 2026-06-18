@@ -200,8 +200,8 @@ app.UseExceptionHandler(appError =>
 app.UseSwagger();
 app.UseSwaggerUI(options =>
 {
-    options.SwaggerEndpoint("/agenda_prod/swagger/v1/swagger.json", "v1");
-    //options.SwaggerEndpoint("/agenda_backend/swagger/v1/swagger.json", "v1");
+    //options.SwaggerEndpoint("/agenda_prod/swagger/v1/swagger.json", "v1");
+    options.SwaggerEndpoint("/agenda_backend/swagger/v1/swagger.json", "v1");
     //options.SwaggerEndpoint("/swagger/v1/swagger.json", "v1");
     options.ConfigObject.Filter = "true";
 });

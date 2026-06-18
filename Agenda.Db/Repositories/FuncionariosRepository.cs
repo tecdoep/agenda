@@ -52,4 +52,6 @@ public class FuncionariosRepository(IDatabaseService db) : IFuncionariosReposito
         return await _db.GetRowsObject<Funcionario>(sql, parameters, false);
     }
 
+    
+
 }

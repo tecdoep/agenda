@@ -52,19 +52,23 @@ public class EventoRelationshipLoader(
         var municipiosTask = LoadMunicipios(municipiosIds, estadosIds);
         var eventosGestionTask = CargarEventosGestionBatch(eventosIds);
         var estatusTask = LoadEstatus(estatusIds);
+        var funcionariosCompartidosTask = CargarFuncionariosCompartidosBatch(eventosIds);
 
         await Task.WhenAll(
             funcionariosTask,
             estadosTask,
             municipiosTask,
             eventosGestionTask,
-            estatusTask);
+            estatusTask,
+            funcionariosCompartidosTask
+        );
 
         var funcionarios = await funcionariosTask;
         var estados = await estadosTask;
         var municipios = await municipiosTask;
         var eventosGestion = await eventosGestionTask;
         var estatus = await estatusTask;
+        var funcionariosCompartidos = await funcionariosCompartidosTask;
 
         var funcionariosDict = funcionarios.ToDictionary(f => f.IdFuncionario);
         var estadosDict = estados.ToDictionary(e => e.idEstado);
@@ -72,6 +76,9 @@ public class EventoRelationshipLoader(
         var estatusDict = estatus.ToDictionary(e => e.Id);
         var eventosGestionDict = eventosGestion
             .GroupBy(eg => eg.EventoId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+        var funcionariosCompartidosDict = funcionariosCompartidos
+            .GroupBy(fc => fc.IdEvento)
             .ToDictionary(g => g.Key, g => g.ToList());
 
         foreach (var evento in eventos)
@@ -81,6 +88,7 @@ public class EventoRelationshipLoader(
             evento.Municipio = municipiosDict.GetValueOrDefault(evento.idMpio);
             evento.Estatus = estatusDict.GetValueOrDefault(evento.idEstatus);
             evento.EventosGestion = eventosGestionDict.GetValueOrDefault(evento.id_evento, []);
+            evento.EventoFuncionarios = funcionariosCompartidosDict.GetValueOrDefault(evento.id_evento, []);
         }
 
         return eventos;
@@ -123,5 +131,10 @@ public class EventoRelationshipLoader(
     {
         if (eventosIds.Count == 0) return [];
         return await _repositoryManager.EventoGestionRepository.GetGestionByEventsAsync(eventosIds);
+    }
+    private async Task<List<EventoFuncionario>> CargarFuncionariosCompartidosBatch(List<int> eventosIds)
+    {
+        if (eventosIds.Count == 0) return [];
+        return await _repositoryManager.EventoSharedRepository.GetFuncionariosByIdsAsync(eventosIds);
     }
 }

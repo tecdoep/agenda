@@ -13,8 +13,7 @@ public class EventoResponseDto
     public string? NombreContacto { get; set; }
     public string? TelContacto { get; set; }
     public int NoAsistentes { get; set; }
-
-    // ✅ Información de relaciones (JOINs)
+    
     public int IdEstado { get; set; }
     public string NombreEstado { get; set; } = string.Empty;
 
@@ -37,16 +36,14 @@ public class EventoResponseDto
 
     public string? Observaciones { get; set; }
     public string? Acuerdos { get; set; }
-
-    // ✅ Propiedades calculadas/UI
+    
     public string Color { get; set; } = string.Empty;
     public int? Dia { get; set; }
     public string? TipoEvento { get; set; }
     public int? CompatidoId { get; set; }
-    public string? CompartidoNombre { get; set; }
-
-    // ✅ Funcionarios de gestión
+    public string? CompartidoNombre { get; set; }    
     public List<FuncionarioGestionDto> FuncionariosGestion { get; set; } = [];
+    public List<EventoFuncionarioDto> FuncionariosCompartidos { get; set; } = [];
     public string Instruccion { get; set; } = string.Empty;
 }
 
@@ -61,4 +58,11 @@ public class FuncionarioGestionDto
     public string NombreFuncionario { get; set; } = string.Empty;
     public string Cargo { get; set; } = string.Empty;
     public int? AgendaId { get; set; }
+}
+
+public class EventoFuncionarioDto
+{
+    public int Id { get; set; }
+    public int IdFuncionario { get; set; }
+    public string NombreFuncionario { get; set; } = string.Empty;
 }

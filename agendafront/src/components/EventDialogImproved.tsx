@@ -15,7 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import AuthContext from "@/context/AuthContext";
 import { useLocationData } from "@/hooks/useLocationData";
-import { type Event } from "@/types/EventoModel";
+import { TIPOEVENTO, type Event } from "@/types/EventoModel";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import type { AxiosError } from "axios";
@@ -65,6 +65,7 @@ const eventSchema = z
       .string()
       .max(255, "La instrucción debe tener un máximo de 255 caracteres"),
     FuncionariosGestionIds: z.array(z.string()),
+    FuncionariosCompartidosIds: z.array(z.string()),
     Color: z.string(),
   })
   .refine(
@@ -160,6 +161,7 @@ export function EventDialogImproved({
       Instruccion: "",
       Color: "#3B82F6",
       FuncionariosGestionIds: [],
+      FuncionariosCompartidosIds: [],
     },
   });
 
@@ -231,6 +233,10 @@ export function EventDialogImproved({
           event?.funcionariosGestion?.map((fun) =>
             fun.idFuncionario.toString(),
           ) || [],
+        FuncionariosCompartidosIds:
+          event?.funcionariosCompartidos?.map((fun) =>
+            fun.idFuncionario.toString(),
+          ) || [],
       };
       reset(formValues);
     }
@@ -239,7 +245,6 @@ export function EventDialogImproved({
   const onSubmit = async (data: EventFormData) => {
     setLoading(true);
     setErrorServer(null);
-
     try {
       if (event?.idEvento) {
         const response = await agendaApi.put(
@@ -298,6 +303,7 @@ export function EventDialogImproved({
       instruccion: formData.instruccion,
       color: formData.color,
       funcionariosGestion: formData.funcionariosGestion,
+      funcionariosCompartidos: formData.funcionariosCompartidos,
       nombreEstado: formData.nombreEstado,
       nombreMunicipio: formData.nombreMunicipio,
       nombreFuncionario: formData.nombreFuncionario,
@@ -358,6 +364,7 @@ export function EventDialogImproved({
       instruccion: data.instruccion,
       color: data.color,
       funcionariosGestion: data.funcionariosGestion,
+      funcionariosCompartidos: data.funcionariosCompartidos,
       nombreEstado: data.nombreEstado,
       nombreMunicipio: data.nombreMunicipio,
       nombreFuncionario: data.nombreFuncionario,
@@ -381,7 +388,7 @@ export function EventDialogImproved({
   };
 
   const funcionarioComputed = useMemo(() => {
-    const sinFuncionario = { value: "0", label: "Seleccionar Funcionario" };
+    const sinFuncionario = { value: 0, label: "Seleccionar Funcionario" };
     const funs = funcionarios.map((f) => ({
       value: f.idFuncionario.toString(),
       label: f.nombreFuncionario,
@@ -457,7 +464,7 @@ export function EventDialogImproved({
                         </p>
                       )}
                     </div>
-                    <div className="grid gap-6 md:grid-cols-2">
+                    <div className="grid gap-3 md:grid-cols-2">
                       <div className="space-y-2">
                         <Label
                           htmlFor="Fecha"
@@ -518,7 +525,7 @@ export function EventDialogImproved({
                         </p>
                       )}
                     </div>
-                    <div className="grid gap-6 md:grid-cols-2">
+                    <div className="grid gap-3 md:grid-cols-2">
                       <div className="space-y-3">
                         <Label
                           htmlFor="IdEstado"
@@ -584,7 +591,7 @@ export function EventDialogImproved({
                       </div>
                     </div>
 
-                    <div className="grid gap-6 md:grid-cols-2 mb-2">
+                    <div className="grid gap-3 md:grid-cols-2 mb-2">
                       <div className="space-y-3">
                         <Label
                           htmlFor="NoAsistentes"
@@ -654,7 +661,7 @@ export function EventDialogImproved({
                       name="IdTipoVestimenta"
                       control={control}
                       render={({ field }) => (
-                        <div className="grid md:grid-cols-5 grid-cols-2 gap-6 items-center justify-center pb-3 px-8 ">
+                        <div className="grid md:grid-cols-5 grid-cols-2 gap-4 items-center justify-center pb-3 px-8 ">
                           {tipoVestimenta.map((vestimenta) => (
                             <button
                               key={vestimenta.id_vestimenta}
@@ -675,7 +682,7 @@ export function EventDialogImproved({
                       )}
                     />
                   </div>
-                  <div className="grid gap-6 md:grid-cols-2">
+                  <div className="grid gap-3 md:grid-cols-2">
                     <div className="space-y-3">
                       <Label
                         htmlFor="NombreContacto"
@@ -724,24 +731,30 @@ export function EventDialogImproved({
                       >
                         Funcionario Responsable *
                       </Label>
-                      <Controller
-                        name="IdFuncionario"
-                        control={control}
-                        render={({ field }) => (
-                          <Combobox
-                            className="h-10"
-                            items={funcionariosAuth.map((f) => ({
-                              value: f.idFuncionario.toString(),
-                              label: f.nombreFuncionario,
-                            }))}
-                            defaultSelected={field.value?.toString() || "1"}
-                            placeholder="Selecciona un funcionario..."
-                            onValueChange={(value) =>
-                              field.onChange(Number(value))
-                            }
-                          />
-                        )}
-                      />
+                      {event?.tipoEvento === TIPOEVENTO.compartido ? (
+                        <Label className="text-sm font-medium text-primary">
+                          {event?.nombreFuncionario}
+                        </Label>
+                      ) : (
+                        <Controller
+                          name="IdFuncionario"
+                          control={control}
+                          render={({ field }) => (
+                            <Combobox
+                              className="h-10"
+                              items={funcionariosAuth.map((f) => ({
+                                value: f.idFuncionario.toString(),
+                                label: f.nombreFuncionario,
+                              }))}
+                              defaultSelected={field.value?.toString() || "1"}
+                              placeholder="Selecciona un funcionario..."
+                              onValueChange={(value) =>
+                                field.onChange(Number(value))
+                              }
+                            />
+                          )}
+                        />
+                      )}
                       {errors.IdFuncionario && (
                         <p className="text-red-500 text-sm font-medium">
                           {errors.IdFuncionario.message}
@@ -770,14 +783,43 @@ export function EventDialogImproved({
                       )}
                     </div>
                     <div className="space-y-3">
-                      <Label>Funcionario Responsable del Seguimiento</Label>
+                      <Label className="text-base font-medium">
+                        Compartir este evento con:
+                      </Label>
+                      <Controller
+                        name="FuncionariosCompartidosIds"
+                        control={control}
+                        render={({ field }) => (
+                          <MultiSelectCombobox
+                            className="h-10"
+                            options={funcionarios.map((f) => ({
+                              value: f.idFuncionario.toString(),
+                              label: f.nombreFuncionario,
+                            }))}
+                            placeholder="Buscar y seleccionar funcionarios..."
+                            searchPlaceholder="Escribir para buscar..."
+                            showBadges={true}
+                            maxLabels={4}
+                            value={field.value}
+                            onChange={field.onChange}
+                          />
+                        )}
+                      />
+                    </div>
+                    <div className="space-y-3">
+                      <Label className="text-base font-medium">
+                        Funcionario Responsable del Seguimiento
+                      </Label>
                       <Controller
                         name="idFunSeguimiento"
                         control={control}
                         render={({ field }) => (
                           <Combobox
                             className="h-10"
-                            items={funcionarioComputed}
+                            items={funcionarioComputed.map((f) => ({
+                              value: f.value.toString(),
+                              label: f.label,
+                            }))}
                             defaultSelected={field.value?.toString() || "0"}
                             placeholder="Selecciona un funcionario..."
                             onValueChange={(value) =>
@@ -888,7 +930,7 @@ export function EventDialogImproved({
               Cancelar
             </Button>
           </DialogClose>
-          {!onlyView && (
+          {!onlyView && event?.tipoEvento !== TIPOEVENTO.compartido && (
             <Button
               type="button"
               onClick={handleSubmit(onSubmit)}

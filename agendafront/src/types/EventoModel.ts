@@ -5,12 +5,16 @@ const TIPOEVENTO = {
 
 type TIPOEVENTO = (typeof TIPOEVENTO)[keyof typeof TIPOEVENTO];
 
-interface FuncionarioGestion {
+type FuncionarioGestion = {
   idFuncionario: number;
   nombreFuncionario: string;
   cargo: string;
   agendaId: number;
-}
+};
+type FuncionarioCompartido = {
+  id: number;
+  idFuncionario: number;
+};
 interface Event {
   idEvento?: number;
   nombreEvento: string;
@@ -34,6 +38,7 @@ interface Event {
   observaciones: string;
   instruccion: string;
   funcionariosGestion?: FuncionarioGestion[];
+  funcionariosCompartidos?: FuncionarioCompartido[];
   color?: string;
   dia?: number;
   idEstatus: number;

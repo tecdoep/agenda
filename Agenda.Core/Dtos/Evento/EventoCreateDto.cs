@@ -36,7 +36,7 @@ public class EventoCreateDto
     public string? Observaciones { get; set; }
     public string Color { get; set; } = "#3788d8";    
     public List<int> FuncionariosGestionIds { get; set; } = [];
-    
+    public List<int>? FuncionariosCompartidosIds { get; set; } = [];
     [StringLength(255)]
     public string Instruccion { get; set; } = string.Empty;
 }

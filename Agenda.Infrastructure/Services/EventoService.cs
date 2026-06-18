@@ -43,10 +43,10 @@ public class EventoService(
         var eventosConRelaciones = new List<EventoConEstatusSeguimientosDto>();
         var eventsOwner = await _repositoryManager.EventoRepository.GetByFunSeguimiento(userId);
         var estatusDefault = await _repositoryManager.EstatusRepository.GetById(1);
+        await _relationshipLoader.LoadRelationshipsBatchAsync([.. eventsOwner]);
 
         foreach (var evento in eventsOwner)
         {
-            await _relationshipLoader.LoadRelationshipsAsync(evento);
             var estatusSeguimiento = await _relationshipLoader.LoadEstatusSeguimientoAsync(evento.id_evento);
             var eventoConEstatus = evento.ToEventoConEstatusSeguimientosDto(
                 estatusSeguimiento,
@@ -101,6 +101,9 @@ public class EventoService(
                 Id = 0
             };
         }
+        //inserta los ids de los funcionarios a compartir
+        if(dto.FuncionariosCompartidosIds != null && dto.FuncionariosCompartidosIds.Count != 0)
+            await _repositoryManager.EventoSharedRepository.InsertSharedFuncionarios(result.Id, dto.FuncionariosCompartidosIds);
 
         if (dto.FuncionariosGestionIds.Count != 0)
         {
@@ -160,6 +163,12 @@ public class EventoService(
 
         try
         {
+            await _repositoryManager.EventoSharedRepository.DeleteSharedFuncionarios(eventoId);
+            if (dto.FuncionariosCompartidosIds != null && dto.FuncionariosCompartidosIds.Count != 0)
+            {
+                await _repositoryManager.EventoSharedRepository.InsertSharedFuncionarios(eventoId, dto.FuncionariosCompartidosIds);
+            }
+
             await _gestionManager.ActualizarFuncionariosGestionAsync(evento, dto.FuncionariosGestionIds);
         }
         catch (Exception ex)
@@ -180,6 +189,7 @@ public class EventoService(
     public async Task<TransactionEN> Delete(int eventoId, string userId)
     {
         var eventoExist = await _repositoryManager.EventoRepository.GetById(eventoId, userId);
+
         if (eventoExist == null)
         {
             _logger.LogWarning("Intento de eliminar evento inexistente {EventoId} por usuario {UserId}", eventoId, userId);
@@ -193,6 +203,14 @@ public class EventoService(
             return new TransactionEN { Message = resultGestion.Message, Success = false, Id = eventoId };
         }
 
+        var resultShared = await _repositoryManager.EventoSharedRepository.DeleteSharedFuncionarios(eventoId);
+
+        if (!resultShared.Success)
+        {
+            _logger.LogError("Error al eliminar funcionarios compartidos para evento {EventoId}: {Message}", eventoId, resultShared.Message);
+            return new TransactionEN { Message = resultShared.Message, Success = false, Id = eventoId };
+        }
+
         var result = await _repositoryManager.EventoRepository.Delete(eventoId);
 
         if (!result.Success)
@@ -200,6 +218,7 @@ public class EventoService(
             _logger.LogError("Error al eliminar evento {EventoId}: {Message}", eventoId, result.Message);
             return new TransactionEN { Message = result.Message, Success = false, Id = eventoId };
         }
+
         return new TransactionEN { Message = "Evento eliminado correctamente", Success = true, Id = eventoId };
     }
     public async Task<TransactionEN> UpdateEstatus(int idEstatus, string idUsuario, EstatusUpdateDto eventos)
