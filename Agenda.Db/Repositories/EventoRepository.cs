@@ -344,9 +344,14 @@ public class EventoRepository(IDatabaseService db) : IEventoRepository
         }
         if (idMpio != null && idMpio.Length > 0)
         {
-            var idsMpios = string.Join(",", idMpio);
-            where.Add("idMpio in (@idsMpio)");
-            parameters.Add("@idsMpio", idsMpios);
+            var placeholders = new List<string>();
+            for (int i = 0; i < idMpio.Length; i++)
+            {
+                var name = $"@idMpio{i}";
+                parameters[name] = idMpio[i];
+                placeholders.Add(name);
+            }
+            where.Add($"idMpio IN ({string.Join(",", placeholders)})");
         }
         if (idLocalidad.HasValue)
         {

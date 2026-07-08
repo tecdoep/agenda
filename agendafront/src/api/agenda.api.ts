@@ -1,4 +1,4 @@
-import { getToken, logout } from "@/context/Jwt";
+import { getRefreshToken, getToken, logout, saveToken } from "@/context/Jwt";
 import axios from "axios";
 import { toast } from "sonner";
 
@@ -11,8 +11,8 @@ export const agendaApi = axios.create({
   },
 });
 
-agendaApi.interceptors.request.use((config) => {
-  const token = getToken();
+agendaApi.interceptors.request.use(async (config) => {
+  let token = getToken();
   if (token) {
     if (!isTokenValid(token)) {
       logout();
@@ -22,14 +22,32 @@ agendaApi.interceptors.request.use((config) => {
     }
 
     if (isTokenExpiringSoon(token)) {
-      toast.warning("Tu sesión está por vencer. Serás redirigido al login.");
-      window.location.href = "/agenda/auth";
-      return Promise.reject(new Error("Token expiring soon"));
+      const refreshToken = getRefreshToken();
+      const { data } = await axios.post("/user/refresh", { refreshToken });
+      saveToken(data);
+      token = getToken();
     }
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
 });
+
+agendaApi.interceptors.response.use(
+  (res) => res,
+  async (error) => {
+    const original = error.config;
+    if (error.response?.status === 401 && !original._retry) {
+      original._retry = true;
+      const refreshToken = getRefreshToken();
+      const { data } = await axios.post("/user/refresh", { refreshToken });
+      saveToken(data);
+      original.headers.Authorization = `Bearer ${data.token}`;
+      return agendaApi(original);
+    }
+    
+    return Promise.reject(error);
+  },
+);
 
 const isTokenValid = (token: string): boolean => {
   try {

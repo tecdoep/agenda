@@ -4,19 +4,9 @@ using Agenda.Db.Interfaces.DB;
 
 namespace Agenda.Db.Repositories;
 
-public class EventosSharedRepository(IDatabaseService db) : IEventosSharedRepository
+public class EventosSharedRepository(IDatabaseService db) : BaseRepository<Evento>, IEventosSharedRepository
 {
     private readonly IDatabaseService _db = db;
-
-    public Task<IEnumerable<Evento>> GetAll()
-    {
-        throw new NotImplementedException();
-    }
-
-    public Task<Evento?> GetById(int id)
-    {
-        throw new NotImplementedException();
-    }
 
     public async Task<IEnumerable<Evento>> GetByUser(string userId)
     {

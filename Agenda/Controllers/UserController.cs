@@ -6,21 +6,29 @@ using Agenda.Core.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Agenda.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class UserController(IDbRepositoryManager repositoryManager, IJwtService jwtService, ILogger<UserController> logger, IOutputCacheStore outputCacheStore) : ControllerBase
+public class UserController(
+    IDbRepositoryManager repositoryManager,
+    IJwtService jwtService,
+    IRefreshTokenStore refreshTokenStore,
+    ILogger<UserController> logger,
+    IOutputCacheStore outputCacheStore) : ControllerBase
 {
     private readonly IDbRepositoryManager _repositoryManager = repositoryManager;
     private readonly IJwtService _jwtService = jwtService;
+    private readonly IRefreshTokenStore _refreshTokenStore = refreshTokenStore;
     private readonly ILogger<UserController> _logger = logger;
     private readonly IOutputCacheStore _outputCacheStore = outputCacheStore;
     private const string _cacheTag = "users";
     private const string _cacheTagLoggedInUser = "logged_user";
 
     [HttpPost("login")]
+    [EnableRateLimiting("Login")]
     public async Task<IActionResult> Login([FromBody] Login login)
     {
         var user = await _repositoryManager.UsuarioRepository.GetByUserName(login.Usuario);
@@ -39,11 +47,73 @@ public class UserController(IDbRepositoryManager repositoryManager, IJwtService 
             return Unauthorized(new { error = "Credenciales inválidas" });
         }
 
-        var token = _jwtService.GenerateToken(user);
-        var expiresIn = DateTime.Now.AddMinutes(Convert.ToDouble(480));
+        var accessToken = _jwtService.GenerateToken(user);
+        var refreshToken = await _refreshTokenStore.CreateToken(user.id!.Value);
+        var expiresIn = DateTime.UtcNow.AddHours(1);
 
-        return Ok(new { Token = token, id = user.id, expires_in = expiresIn });
+        _logger.LogInformation("Inicio de sesión exitoso para el usuario: {Usuario}", login.Usuario);
 
+        return Ok(new
+        {
+            Token = accessToken,
+            RefreshToken = refreshToken,
+            ExpiresIn = expiresIn
+        });
+
+    }
+
+    [HttpPost("refresh")]
+    [EnableRateLimiting("Strict")]
+    public async Task<IActionResult> Refresh([FromBody] RefreshRequest request)
+    {
+        if (string.IsNullOrEmpty(request.RefreshToken))
+        {
+            return BadRequest(new { error = "Refresh token requerido" });
+        }
+
+        var storedToken = await _refreshTokenStore.GetToken(request.RefreshToken);
+
+        if (storedToken == null || !storedToken.IsActive)
+        {
+            _logger.LogWarning("Intento de refresh con token inválido o expirado");
+            return Unauthorized(new { error = "Refresh token inválido o expirado" });
+        }
+
+        var user = await _repositoryManager.UsuarioRepository.GetById(storedToken.UserId);
+
+        if (user == null)
+        {
+            _logger.LogWarning("Usuario del refresh token no encontrado: {UserId}", storedToken.UserId);
+            return Unauthorized(new { error = "Usuario no encontrado" });
+        }
+
+        await _refreshTokenStore.RevokeToken(storedToken.Token);
+
+        var newAccessToken = _jwtService.GenerateToken(user);
+        var newRefreshToken = await _refreshTokenStore.CreateToken(user.id!.Value);
+
+        _logger.LogInformation("Tokens renovados para usuario: {Usuario}", user.NombreUsuario);
+
+        return Ok(new
+        {
+            Token = newAccessToken,
+            RefreshToken = newRefreshToken,
+            ExpiresIn = DateTime.UtcNow.AddHours(1)
+        });
+    }
+
+    [HttpPost("logout"), Authorize]
+    public async Task<IActionResult> Logout()
+    {
+        var idUserAuth = User.FindFirst("id")?.Value;
+
+        if (!string.IsNullOrEmpty(idUserAuth))
+        {
+            await _refreshTokenStore.RevokeAllUserTokens(int.Parse(idUserAuth));
+            _logger.LogInformation("Sesión cerrada para usuario {UserId}", idUserAuth);
+        }
+
+        return Ok(new { message = "Sesión cerrada correctamente" });
     }
 
     [HttpPost("register"), Authorize]

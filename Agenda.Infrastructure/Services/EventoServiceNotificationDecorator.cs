@@ -54,16 +54,15 @@ public class EventoServiceNotificationDecorator(
 
     public async Task<TransactionEN<EventoResponseDto>> Update(int eventoId, EventoUpdateDto dto, string userId)
     {
-        var eventoExist = await _repositoryManager.EventoRepository.GetById(eventoId, userId);
         var result = await _inner.Update(eventoId, dto, userId);
 
-        if (result.Success && eventoExist != null)
+        if (result.Success && result.Data != null)
         {
             var evento = dto.ToModel();
             evento.id_evento = eventoId;
             await EnviarNotificacionEventoActualizado(eventoId, evento);
 
-            if (eventoExist.idFunSeguimiento != evento.idFunSeguimiento)
+            if (dto.IdFunSeguimiento != null)
             {
                 await EnviarNotificacionSeguimiento(eventoId, evento);
             }

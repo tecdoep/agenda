@@ -10,12 +10,16 @@ using Agenda.Infrastructure.Context.Reports;
 using Agenda.Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Serilog;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Configuration
+    .AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
 
 Log.Logger = new LoggerConfiguration()
     .MinimumLevel.Information()
@@ -26,13 +30,27 @@ Log.Logger = new LoggerConfiguration()
 var configuration = builder.Configuration;
 builder.Host.UseSerilog();
 
-builder.Services.AddScoped<IAgendaSqlExecutor>(provider =>
-    new AgendaSqlExecutor(configuration.GetConnectionString("DBAgenda") ?? ""));
+var connStringDBAgenda = configuration.GetConnectionString("DBAgenda");
+var connStringDBGestion = configuration.GetConnectionString("DBGestion");
+var jwtKey = configuration["JWT:Key"];
 
-builder.Services.AddScoped<IOtraBaseSqlExecutor>(provider =>
-    new OtraBaseSqlExecutor(configuration.GetConnectionString("DBGestion") ?? ""));
+if (string.IsNullOrEmpty(connStringDBAgenda))
+    throw new InvalidOperationException("ConnectionStrings:DBAgenda is not configured. Set it via appsettings.Local.json, user secrets, or environment variable 'ConnectionStrings__DBAgenda'.");
+if (string.IsNullOrEmpty(connStringDBGestion))
+    throw new InvalidOperationException("ConnectionStrings:DBGestion is not configured.");
+if (string.IsNullOrEmpty(jwtKey) || jwtKey.Length < 32)
+    throw new InvalidOperationException("JWT:Key is not configured or is too short (minimum 32 characters).");
+
+builder.Services.AddScoped<IAgendaSqlExecutor>(_ =>
+    new AgendaSqlExecutor(connStringDBAgenda!));
+
+builder.Services.AddScoped<IOtraBaseSqlExecutor>(_ =>
+    new OtraBaseSqlExecutor(connStringDBGestion!));
 
 builder.Services.AddSingleton<IJwtService, JwtService>();
+builder.Services.AddSingleton<IRefreshTokenStore, RefreshTokenStore>();
+builder.Services.AddSingleton<RefreshTokenStore>();
+builder.Services.AddHostedService<RefreshTokenCleanupService>();
 builder.Services.AddSingleton<IDataMapper, DataMapper>();
 builder.Services.AddScoped<IDatabaseService, DatabaseService>();
 builder.Services.AddScoped<IDatabaseGestionService, DatabaseServiceGestion>();
@@ -82,6 +100,25 @@ builder.Services.AddScoped<IEventoService>(sp =>
         sp.GetRequiredService<ILogger<EventoServiceNotificationDecorator>>()));
 builder.Services.AddScoped<ISeguimientoService, SeguimientoService>();
 
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.AddFixedWindowLimiter("Login", config =>
+    {
+        config.PermitLimit = 5;
+        config.Window = TimeSpan.FromMinutes(1);
+        config.QueueLimit = 0;
+    });
+
+    options.AddFixedWindowLimiter("Strict", config =>
+    {
+        config.PermitLimit = 10;
+        config.Window = TimeSpan.FromMinutes(1);
+        config.QueueLimit = 0;
+    });
+});
+
 builder.Services.AddEndpointsApiExplorer();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
@@ -94,7 +131,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
         ValidateIssuerSigningKey = true,
         ValidIssuer = configuration["JWT:Issuer"],
         ValidAudience = configuration["JWT:Audience"],
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(configuration["JWT:Key"]!))
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey!))
     };
 });
 
@@ -105,7 +142,7 @@ builder.Services.AddSwaggerGen(option =>
     option.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         In = ParameterLocation.Header,
-        Description = "Intorduce un token v�lido",
+        Description = "Intorduce un token válido",
         Name = "Authorization",
         Type = SecuritySchemeType.Http,
         BearerFormat = "JWT",
@@ -201,8 +238,8 @@ app.UseSwagger();
 app.UseSwaggerUI(options =>
 {
     //options.SwaggerEndpoint("/agenda_prod/swagger/v1/swagger.json", "v1");
-    options.SwaggerEndpoint("/agenda_backend/swagger/v1/swagger.json", "v1");
-    //options.SwaggerEndpoint("/swagger/v1/swagger.json", "v1");
+    //options.SwaggerEndpoint("/agenda_backend/swagger/v1/swagger.json", "v1");
+    options.SwaggerEndpoint("/swagger/v1/swagger.json", "v1");
     options.ConfigObject.Filter = "true";
 });
 //}
@@ -210,6 +247,7 @@ app.UseSwaggerUI(options =>
 app.UseHttpsRedirection();
 app.UseRouting();
 app.UseCors("AllowAllOrigins");
+app.UseRateLimiter();
 app.UseOutputCache(); 
 app.UseAuthorization();
 app.MapControllers();

@@ -102,7 +102,7 @@ public class EventoService(
             };
         }
         //inserta los ids de los funcionarios a compartir
-        if(dto.FuncionariosCompartidosIds != null && dto.FuncionariosCompartidosIds.Count != 0)
+        if (dto.FuncionariosCompartidosIds != null && dto.FuncionariosCompartidosIds.Count != 0)
             await _repositoryManager.EventoSharedRepository.InsertSharedFuncionarios(result.Id, dto.FuncionariosCompartidosIds);
 
         if (dto.FuncionariosGestionIds.Count != 0)

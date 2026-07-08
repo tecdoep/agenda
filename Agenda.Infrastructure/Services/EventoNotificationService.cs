@@ -128,6 +128,36 @@ public class EventoNotificationService(
         }
     }
 
+    public async Task NotificarSeguimientoFinalizado(int eventoId, Evento evento)
+    {
+        try
+        {
+            var correos = await ObtenerCorreosFuncionariosPrincipales();
+            if (correos.Length == 0)
+            {
+                _logger.LogWarning("No se encontraron correos para los funcionarios principales. EventoId: {EventoId}", eventoId);
+                return;
+            }
+
+            var emailMessage = new EmailMessage
+            {
+                To = correos,
+                Subject = $"Ficha de seguimiento del evento: {evento.nombre_evento} con id: {eventoId}",
+                Body = GenerarHtmlNotificacionEvento(evento, "seguimiento"),
+                IsHtml = true,                
+            };
+
+            _backgroundEmailService.QueueEmail(emailMessage);
+            _logger.LogInformation("Notificación de seguimiento de evento encolada. EventoId: {EventoId}, Destinatarios: {Count}",
+                eventoId, correos.Length);
+
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al encolar notificación de seguimiento de evento. EventoId: {EventoId}", eventoId);
+        }
+    }
+
     /// <summary>
     /// Obtiene los correos electrónicos de los funcionarios asignados
     /// </summary>
@@ -151,14 +181,23 @@ public class EventoNotificationService(
 
         try
         {
+            var parameters = new Dictionary<string, object>();
+            var placeholders = new List<string>();
+            for (int i = 0; i < funcionariosValidados.Count; i++)
+            {
+                var name = $"@idFun{i}";
+                parameters[name] = funcionariosValidados[i];
+                placeholders.Add(name);
+            }
+
             var query = $@"
                 select Correo as Email 
-                from C_Funcionarios as cu where cu.idFun IN ({string.Join(",", funcionariosValidados)})
+                from C_Funcionarios as cu where cu.idFun IN ({string.Join(",", placeholders)})
                 AND cu.Correo IS NOT NULL
                 AND cu.Correo != ''
                 AND cu.activo = 1";
 
-            var usuarios = await _dbGestion.GetRowsObject<UsuarioEmail>(query, null, false);
+            var usuarios = await _dbGestion.GetRowsObject<UsuarioEmail>(query, parameters, false);
 
             var correos = usuarios
                 .Where(u => !string.IsNullOrWhiteSpace(u.Email))
@@ -178,6 +217,31 @@ public class EventoNotificationService(
             return [];
         }
     }
+    private async Task<string[]> ObtenerCorreosFuncionariosPrincipales()
+    {
+        try
+        {
+            var query = $@"
+                select Correo as Email 
+                from C_Funcionarios as cu where cu.principal=1 AND cu.Correo IS NOT NULL AND cu.Correo != '' AND cu.activo = 1";
+
+            var usuarios = await _dbGestion.GetRowsObject<UsuarioEmail>(query, null, false);
+
+            var correos = usuarios
+                .Where(u => !string.IsNullOrWhiteSpace(u.Email))
+                .Select(u => u.Email.Trim())
+                .Distinct()
+                .ToArray();
+
+            return correos;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al obtener correos de funcionarios principales");
+            return [];
+        }
+    }
+
 
     /// <summary>
     /// Genera el HTML para la notificación del evento según la acción realizada

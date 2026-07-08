@@ -25,13 +25,11 @@ public class EmailSenderHostedService(
         var reader = _backgroundEmailService.GetQueueReader();
 
         try
-        {
-            // Procesa continuamente los mensajes de la cola
+        {            
             await foreach (var emailMessage in reader.ReadAllAsync(stoppingToken))
             {
                 try
-                {
-                    // Crear un scope para resolver servicios Scoped
+                {                    
                     using var scope = _serviceProvider.CreateScope();
                     var emailService = scope.ServiceProvider.GetRequiredService<IEmailService>();
 

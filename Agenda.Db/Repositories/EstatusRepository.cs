@@ -4,14 +4,14 @@ using Agenda.Db.Interfaces.DB;
 
 namespace Agenda.Db.Repositories;
 
-public class EstatusRepository(IDatabaseService db) : IRepository<Estatus>
+public class EstatusRepository(IDatabaseService db) : BaseRepository<Estatus>
 {
     private readonly IDatabaseService _db = db;
-    public async Task<IEnumerable<Estatus>> GetAll()
+    public override async Task<IEnumerable<Estatus>> GetAll()
     {
         return await _db.GetRowsObject<Estatus>("select id,nombre from C_Estatus", null, false);
     }
-    public Task<Estatus?> GetById(int id)
+    public override Task<Estatus?> GetById(int id)
     {
         var Params = new Dictionary<string, object>
         {
@@ -20,7 +20,7 @@ public class EstatusRepository(IDatabaseService db) : IRepository<Estatus>
 
         return _db.GetRow<Estatus>("select id,nombre from C_Estatus where id=@id", Params, false);
     }
-    public async Task<IEnumerable<Estatus>> GetByIdsAsync(IEnumerable<int> ids)
+    public override async Task<IEnumerable<Estatus>> GetByIdsAsync(IEnumerable<int> ids)
     {
         var idList = ids.ToList();
         var parameters = new Dictionary<string, object>();

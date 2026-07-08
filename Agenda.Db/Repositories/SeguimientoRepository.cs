@@ -4,16 +4,11 @@ using Agenda.Db.Interfaces.DB;
 
 namespace Agenda.Db.Repositories;
 
-public class SeguimientoRepository(IDatabaseService db) : ISeguimientoRepository
+public class SeguimientoRepository(IDatabaseService db) : BaseRepository<Seguimiento>, ISeguimientoRepository
 {
     private readonly IDatabaseService _db = db;
 
-    public Task<IEnumerable<Seguimiento>> GetAll()
-    {
-        throw new NotImplementedException();
-    }
-
-    public async Task<Seguimiento?> GetById(int id)
+    public override async Task<Seguimiento?> GetById(int id)
     {
         var Params = new Dictionary<string, object>
         {
@@ -171,7 +166,7 @@ public class SeguimientoRepository(IDatabaseService db) : ISeguimientoRepository
                 WHERE evento_id=@eventoId", Params, false);
     }
 
-    public async Task<TransactionEN> Insert(Seguimiento seguimiento)
+    public override async Task<TransactionEN> Insert(Seguimiento seguimiento)
     {
         var Params = new Dictionary<string, object>
         {
@@ -190,7 +185,7 @@ public class SeguimientoRepository(IDatabaseService db) : ISeguimientoRepository
 
     }
 
-    public async Task<TransactionEN> Update(Seguimiento seguimiento)
+    public override async Task<TransactionEN> Update(Seguimiento seguimiento)
     {
         var Params = new Dictionary<string, object>
         {
