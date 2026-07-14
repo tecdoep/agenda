@@ -10,11 +10,17 @@ using Newtonsoft.Json;
 
 namespace Agenda.Infrastructure.Services;
 
-public class SeguimientoService(IDbRepositoryManager repositoryManager, ILogger<SeguimientoService> logger, IEventoService eventoService) : ISeguimientoService
+public class SeguimientoService(
+    IDbRepositoryManager repositoryManager,
+    ILogger<SeguimientoService> logger,
+    IEventoService eventoService,
+    IEventoNotificationService eventoNotificationService) : ISeguimientoService
 {
     private readonly IDbRepositoryManager _repositoryManager = repositoryManager;
     private readonly ILogger<SeguimientoService> _logger = logger;
     private readonly IEventoService _eventoService = eventoService;
+    private readonly IEventoNotificationService _eventoNotificationService = eventoNotificationService;
+
 
     public async Task<EventoConSeguimientosDto?> GetByEventoId(int eventoId, string userId)
     {
@@ -100,7 +106,7 @@ public class SeguimientoService(IDbRepositoryManager repositoryManager, ILogger<
         {
             var evento = await _repositoryManager.EventoRepository.GetByIdAndIdFunSeguimiento(eventoId, userId) ?? throw new Exception("Evento no encontrado o el usuario no tiene acceso");
 
-            var seguimiento = dto.ToModel();
+            var seguimiento = dto.ToModel();            
 
             var seguimientoInserted = await _repositoryManager.SeguimientoRepository.Insert(seguimiento);
 
@@ -147,7 +153,7 @@ public class SeguimientoService(IDbRepositoryManager repositoryManager, ILogger<
     }
 
 
-    public async Task<TransactionEN> Update(int idSeguimiento, SeguimientoUpdateDto dto)
+    public async Task<TransactionEN> Update(int idSeguimiento, SeguimientoUpdateDto dto, string userId)
     {
         try
         {
@@ -221,6 +227,14 @@ public class SeguimientoService(IDbRepositoryManager repositoryManager, ILogger<
             }
 
             await SaveFiles(dto.Imagenes ?? [], idSeguimiento);
+
+            if (seguimiento.Estatus_id == 3)
+            {
+                var evento = await _eventoService.GetByIdFunSeguimiento(seguimiento.Evento_id, userId);
+                var eventoConSeguimiento = evento?.ToEventoConSeguimientosDto(seguimiento);
+                if (eventoConSeguimiento != null)
+                    await _eventoNotificationService.NotificarSeguimientoFinalizado(seguimiento.Evento_id, eventoConSeguimiento, userId, CancellationToken.None);
+            }
 
             return new TransactionEN
             {
@@ -343,4 +357,5 @@ public class SeguimientoService(IDbRepositoryManager repositoryManager, ILogger<
             _ => "application/octet-stream"
         };
     }
+
 }

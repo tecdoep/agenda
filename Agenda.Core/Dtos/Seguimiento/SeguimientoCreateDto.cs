@@ -9,9 +9,12 @@ public class SeguimientoCreateDto
     public string? Observaciones { get; set; } = string.Empty;
     public string? Mejoras { get; set; } = string.Empty;
     public int IdEvento { get; set; }
+    public int Estatus_Id { get; set; }
     public string SeguimientoApoyo { get; set; } = string.Empty;
     public string SeguimientoPersona { get; set; } = string.Empty;
     public List<IFormFile>? Imagenes { get; set; } = [];
+
+
 }
 
 public class SeguimientoApoyosCreateDto

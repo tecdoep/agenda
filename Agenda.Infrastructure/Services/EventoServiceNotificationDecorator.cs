@@ -1,5 +1,6 @@
 using Agenda.Core.Dtos.Estatus;
 using Agenda.Core.Dtos.Evento;
+using Agenda.Core.Dtos.Reporte;
 using Agenda.Core.Extensions;
 using Agenda.Core.Interfaces.Repository;
 using Agenda.Core.Interfaces.Service;
@@ -27,6 +28,9 @@ public class EventoServiceNotificationDecorator(
 
     public async Task<IEnumerable<EventoConEstatusSeguimientosDto>> LoadByFunSeguimiento(string userId)
         => await _inner.LoadByFunSeguimiento(userId);
+
+    public async Task<IEnumerable<EventoConEstatusSeguimientosDto>> GetFilteredSeguimiento(string userId, ReportRequest req)
+        => await _inner.GetFilteredSeguimiento(userId, req);
 
     public async Task<EventoResponseDto?> GetById(int eventoId, string userId)
         => await _inner.GetById(eventoId, userId);

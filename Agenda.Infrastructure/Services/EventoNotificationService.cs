@@ -1,4 +1,7 @@
-﻿using Agenda.Core.Interfaces.Service;
+﻿using Agenda.Core.Dtos.Seguimiento;
+using Agenda.Core.Enums;
+using Agenda.Core.Interfaces.Reports;
+using Agenda.Core.Interfaces.Service;
 using Agenda.Core.Models;
 using Agenda.Db.Interfaces.DB;
 using Microsoft.Extensions.Logging;
@@ -11,10 +14,12 @@ namespace Agenda.Infrastructure.Services;
 public class EventoNotificationService(
     IBackgroundEmailService backgroundEmailService,
     IDatabaseGestionService dbGestion,
+    IReportService reportService,
     ILogger<EventoNotificationService> logger) : IEventoNotificationService
 {
     private readonly IBackgroundEmailService _backgroundEmailService = backgroundEmailService;
     private readonly IDatabaseGestionService _dbGestion = dbGestion;
+    private readonly IReportService _reportService = reportService;
     private readonly ILogger<EventoNotificationService> _logger = logger;
 
     public async Task NotificarEventoCreado(int eventoId, Evento evento)
@@ -128,7 +133,7 @@ public class EventoNotificationService(
         }
     }
 
-    public async Task NotificarSeguimientoFinalizado(int eventoId, Evento evento)
+    public async Task NotificarSeguimientoFinalizado(int eventoId, EventoConSeguimientosDto eventoConSeguimiento, string idUserAuth, CancellationToken ct)
     {
         try
         {
@@ -139,22 +144,44 @@ public class EventoNotificationService(
                 return;
             }
 
+            var (content, contentType, fileName) = await _reportService.GenerateReportByEventoIdAsync(eventoConSeguimiento, ReportFormat.Pdf, ct);
+
+            var evento = new Evento()
+            {
+                nombre_evento = eventoConSeguimiento.NombreEvento,
+                lugar = eventoConSeguimiento.Lugar,
+                vestimenta = eventoConSeguimiento.NombreVestimenta,
+                nombre_contacto = eventoConSeguimiento.NombreContacto,
+                tel_contacto = eventoConSeguimiento.TelContacto,
+                observaciones = eventoConSeguimiento.Observaciones,
+                Instruccion = eventoConSeguimiento.Instruccion
+            };
+
             var emailMessage = new EmailMessage
             {
                 To = correos,
-                Subject = $"Ficha de seguimiento del evento: {evento.nombre_evento} con id: {eventoId}",
-                Body = GenerarHtmlNotificacionEvento(evento, "seguimiento"),
-                IsHtml = true,                
+                Subject = $"Ficha de seguimiento del evento: {eventoConSeguimiento.NombreEvento} con id: {eventoId}",
+                Body = GenerarHtmlNotificacionEvento(evento ?? new Evento(), "seguimiento"),
+                IsHtml = true,
+                Attachments =
+                [
+                    new EmailAttachment
+                    {
+                        FileName = fileName,
+                        ContentType = contentType,
+                        Content = content
+                    }
+                ]
             };
 
             _backgroundEmailService.QueueEmail(emailMessage);
-            _logger.LogInformation("Notificación de seguimiento de evento encolada. EventoId: {EventoId}, Destinatarios: {Count}",
+            _logger.LogInformation("Notificación de finalización de seguimiento de evento encolada. EventoId: {EventoId}, Destinatarios: {Count}",
                 eventoId, correos.Length);
 
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al encolar notificación de seguimiento de evento. EventoId: {EventoId}", eventoId);
+            _logger.LogError(ex, "Error al encolar notificación de finalización de seguimiento de evento. EventoId: {EventoId}", eventoId);
         }
     }
 
@@ -223,7 +250,7 @@ public class EventoNotificationService(
         {
             var query = $@"
                 select Correo as Email 
-                from C_Funcionarios as cu where cu.principal=1 AND cu.Correo IS NOT NULL AND cu.Correo != '' AND cu.activo = 1";
+                from C_Funcionarios as cu where cu.idOrgano in (1029) AND cu.Correo IS NOT NULL AND cu.Correo != '' AND cu.activo = 1";
 
             var usuarios = await _dbGestion.GetRowsObject<UsuarioEmail>(query, null, false);
 

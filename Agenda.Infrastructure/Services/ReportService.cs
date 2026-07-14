@@ -49,7 +49,7 @@ public class ReportService(IReportGeneratorFactory factory, IDbRepositoryManager
             }
         }
 
-        var eventos = await _repositoryManager.EventoRepository.GetFiltered(userId, req.IdEstado, req.IdMpio, req.IdLocalidad, req.Search, from, to, req.Page, req.PageSize);
+        var eventos = await _repositoryManager.EventoRepository.GetFiltered(userId, req.IdEstado, req.IdMpio, req.IdLocalidad, req.Search, from, to, false, req.Page, req.PageSize);
 
         foreach (var evento in eventos)
         {

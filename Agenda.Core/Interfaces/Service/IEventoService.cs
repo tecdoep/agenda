@@ -1,5 +1,6 @@
 using Agenda.Core.Dtos.Estatus;
 using Agenda.Core.Dtos.Evento;
+using Agenda.Core.Dtos.Reporte;
 using Agenda.Core.Models;
 
 
@@ -24,6 +25,7 @@ public interface IEventoService
     /// Obtiene eventos por funcionario de seguimiento
     /// </summary>
     Task<IEnumerable<EventoConEstatusSeguimientosDto>> LoadByFunSeguimiento(string userId);
+    Task<IEnumerable<EventoConEstatusSeguimientosDto>> GetFilteredSeguimiento(string userId, ReportRequest req);
 
     /// <summary>
     /// Obtiene un evento por ID con sus relaciones cargadas

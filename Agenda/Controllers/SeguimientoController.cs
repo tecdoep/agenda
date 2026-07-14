@@ -92,13 +92,15 @@ public class SeguimientoController(ISeguimientoService seguimientoService, ILogg
             return Unauthorized();
         }
 
-        var result = await _seguimientoService.Update(idseguimiento, seguimientoDto);
+        var result = await _seguimientoService.Update(idseguimiento, seguimientoDto, idUserAuth);
 
         if (!result.Success)
         {
             return BadRequest(new { message = result.Message });
         }
+
         var seguimientoActualizado = await _seguimientoService.GetByEventoId(eventoId, idUserAuth);
+              
 
         return Ok(seguimientoActualizado);
     }

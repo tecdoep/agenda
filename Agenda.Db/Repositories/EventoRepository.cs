@@ -305,6 +305,7 @@ public class EventoRepository(IDatabaseService db) : IEventoRepository
         string? search = null,
         DateTime? from = null,
         DateTime? to = null,
+        bool? isFunSeguimiento = false,
         int? page = null,
         int? pageSize = null
     )
@@ -381,10 +382,14 @@ public class EventoRepository(IDatabaseService db) : IEventoRepository
             parameters.Add("@search", $"%{search}%");
         }
 
+        if (isFunSeguimiento == true) {
+            where.Add("TB_EVENTO.idFunSeguimiento is not null");            
+        }
+
         where.Add("TB_EVENTO.funcionario IN (SELECT funcionario_id FROM R_FuncionarioUsuario WHERE user_id = @idUserAuth)");
         parameters.Add("@idUserAuth", userId);
 
-        if (where.Any())
+        if (where.Count != 0)
         {
             sb.Append(" WHERE ");
             sb.Append(string.Join(" AND ", where));

@@ -52,4 +52,5 @@ public class ReportesController(IReportService reportService, ISeguimientoServic
         Response.Headers.ContentDisposition = $"attachment; filename=\"{fileName}\"";
         return File(content, contentType, fileName, enableRangeProcessing: false);
     }
+
 }

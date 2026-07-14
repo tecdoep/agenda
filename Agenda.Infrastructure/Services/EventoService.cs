@@ -1,5 +1,6 @@
 ﻿using Agenda.Core.Dtos.Estatus;
 using Agenda.Core.Dtos.Evento;
+using Agenda.Core.Dtos.Reporte;
 using Agenda.Core.Extensions;
 using Agenda.Core.Interfaces.Repository;
 using Agenda.Core.Interfaces.Service;
@@ -44,6 +45,25 @@ public class EventoService(
         var eventsOwner = await _repositoryManager.EventoRepository.GetByFunSeguimiento(userId);
         var estatusDefault = await _repositoryManager.EstatusRepository.GetById(1);
         await _relationshipLoader.LoadRelationshipsBatchAsync([.. eventsOwner]);
+
+        foreach (var evento in eventsOwner)
+        {
+            var estatusSeguimiento = await _relationshipLoader.LoadEstatusSeguimientoAsync(evento.id_evento);
+            var eventoConEstatus = evento.ToEventoConEstatusSeguimientosDto(
+                estatusSeguimiento,
+                estatusDefault);
+
+            eventosConRelaciones.Add(eventoConEstatus);
+        }
+
+        return eventosConRelaciones;
+    }
+    public async Task<IEnumerable<EventoConEstatusSeguimientosDto>> LoadEventosSeguimientosAsignados(string userId)
+    {
+        var eventosConRelaciones = new List<EventoConEstatusSeguimientosDto>();
+        var eventsOwner = await _repositoryManager.EventoRepository.GetByFunSeguimiento(userId);
+        var estatusDefault = await _repositoryManager.EstatusRepository.GetById(1);
+        //await _relationshipLoader.LoadRelationshipsBatchAsync([.. eventsOwner]);
 
         foreach (var evento in eventsOwner)
         {
@@ -252,5 +272,25 @@ public class EventoService(
         }
 
         return new TransactionEN { Message = "Estatus Actualizado con éxito", Success = true, Id = 0 };
+    }
+
+    public async Task<IEnumerable<EventoConEstatusSeguimientosDto>> GetFilteredSeguimiento(string userId, ReportRequest req)
+    {
+        var eventos = await _repositoryManager.EventoRepository.GetFiltered(userId, req.IdEstado, req.IdMpio, req.IdLocalidad, req.Search, req.From, req.To, false, req.Page, req.PageSize);
+        var eventosConRelaciones = new List<EventoConEstatusSeguimientosDto>();
+        var estatusDefault = await _repositoryManager.EstatusRepository.GetById(1);
+        await _relationshipLoader.LoadRelationshipsBatchAsync([.. eventos]);
+
+        foreach (var evento in eventos)
+        {
+            var estatusSeguimiento = await _relationshipLoader.LoadEstatusSeguimientoAsync(evento.id_evento);
+            var eventoConEstatus = evento.ToEventoConEstatusSeguimientosDto(
+                estatusSeguimiento,
+                estatusDefault);
+
+            eventosConRelaciones.Add(eventoConEstatus);
+        }
+
+        return eventosConRelaciones;
     }
 }

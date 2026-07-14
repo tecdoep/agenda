@@ -29,13 +29,22 @@ public class EmailService(IConfiguration configuration, ILogger<EmailService> lo
                 Timeout = 30000 // 30 segundos
             };
 
-            var mailMessage = new MailMessage
+            using var mailMessage = new MailMessage
             {
                 From = new MailAddress(fromEmail, fromName),
                 Subject = message.Subject,
                 Body = message.Body,
                 IsBodyHtml = message.IsHtml
             };
+
+            if (message.Attachments?.Count > 0)
+            {
+                foreach (var attachment in message.Attachments)
+                {
+                    var ms = new MemoryStream(attachment.Content);
+                    mailMessage.Attachments.Add(new Attachment(ms, attachment.FileName, attachment.ContentType));
+                }
+            }
 
             foreach (var to in message.To)
             {
