@@ -1,4 +1,7 @@
-﻿using Agenda.Core.Interfaces.Service;
+﻿using Agenda.Core.Dtos.Seguimiento;
+using Agenda.Core.Enums;
+using Agenda.Core.Interfaces.Reports;
+using Agenda.Core.Interfaces.Service;
 using Agenda.Core.Models;
 using Agenda.Db.Interfaces.DB;
 using Microsoft.Extensions.Logging;
@@ -11,10 +14,12 @@ namespace Agenda.Infrastructure.Services;
 public class EventoNotificationService(
     IBackgroundEmailService backgroundEmailService,
     IDatabaseGestionService dbGestion,
+    IReportService reportService,
     ILogger<EventoNotificationService> logger) : IEventoNotificationService
 {
     private readonly IBackgroundEmailService _backgroundEmailService = backgroundEmailService;
     private readonly IDatabaseGestionService _dbGestion = dbGestion;
+    private readonly IReportService _reportService = reportService;
     private readonly ILogger<EventoNotificationService> _logger = logger;
 
     public async Task NotificarEventoCreado(int eventoId, Evento evento)
@@ -101,6 +106,84 @@ public class EventoNotificationService(
             _logger.LogError(ex, "Error al encolar notificación de evento cancelado. EventoId: {EventoId}", eventoId);
         }
     }
+    public async Task NotificarSeguimientoEvento(int eventoId, Evento evento)
+    {
+        try
+        {
+            var correos = await ObtenerCorreosFuncionarios([evento.idFunSeguimiento ?? 0]);
+
+            if (correos.Length > 0)
+            {
+                var emailMessage = new EmailMessage
+                {
+                    To = correos,
+                    Subject = $"Seguimiento de Evento Asignado: {evento.nombre_evento}",
+                    Body = GenerarHtmlNotificacionEvento(evento, "seguimiento"),
+                    IsHtml = true
+                };
+
+                _backgroundEmailService.QueueEmail(emailMessage);
+                _logger.LogInformation("Notificación de seguimiento de evento encolada. EventoId: {EventoId}, Destinatarios: {Count}",
+                    eventoId, correos.Length);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al encolar notificación de seguimiento de evento. EventoId: {EventoId}", eventoId);
+        }
+    }
+
+    public async Task NotificarSeguimientoFinalizado(int eventoId, EventoConSeguimientosDto eventoConSeguimiento, string idUserAuth, CancellationToken ct)
+    {
+        try
+        {
+            var correos = await ObtenerCorreosFuncionariosPrincipales();
+            if (correos.Length == 0)
+            {
+                _logger.LogWarning("No se encontraron correos para los funcionarios principales. EventoId: {EventoId}", eventoId);
+                return;
+            }
+
+            var (content, contentType, fileName) = await _reportService.GenerateReportByEventoIdAsync(eventoConSeguimiento, ReportFormat.Pdf, ct);
+
+            var evento = new Evento()
+            {
+                nombre_evento = eventoConSeguimiento.NombreEvento,
+                lugar = eventoConSeguimiento.Lugar,
+                vestimenta = eventoConSeguimiento.NombreVestimenta,
+                nombre_contacto = eventoConSeguimiento.NombreContacto,
+                tel_contacto = eventoConSeguimiento.TelContacto,
+                observaciones = eventoConSeguimiento.Observaciones,
+                Instruccion = eventoConSeguimiento.Instruccion
+            };
+
+            var emailMessage = new EmailMessage
+            {
+                To = correos,
+                Subject = $"Ficha de seguimiento del evento: {eventoConSeguimiento.NombreEvento} con id: {eventoId}",
+                Body = GenerarHtmlNotificacionEvento(evento ?? new Evento(), "seguimiento"),
+                IsHtml = true,
+                Attachments =
+                [
+                    new EmailAttachment
+                    {
+                        FileName = fileName,
+                        ContentType = contentType,
+                        Content = content
+                    }
+                ]
+            };
+
+            _backgroundEmailService.QueueEmail(emailMessage);
+            _logger.LogInformation("Notificación de finalización de seguimiento de evento encolada. EventoId: {EventoId}, Destinatarios: {Count}",
+                eventoId, correos.Length);
+
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al encolar notificación de finalización de seguimiento de evento. EventoId: {EventoId}", eventoId);
+        }
+    }
 
     /// <summary>
     /// Obtiene los correos electrónicos de los funcionarios asignados
@@ -125,14 +208,23 @@ public class EventoNotificationService(
 
         try
         {
+            var parameters = new Dictionary<string, object>();
+            var placeholders = new List<string>();
+            for (int i = 0; i < funcionariosValidados.Count; i++)
+            {
+                var name = $"@idFun{i}";
+                parameters[name] = funcionariosValidados[i];
+                placeholders.Add(name);
+            }
+
             var query = $@"
                 select Correo as Email 
-                from C_Funcionarios as cu where cu.idFun IN ({string.Join(",", funcionariosValidados)})
+                from C_Funcionarios as cu where cu.idFun IN ({string.Join(",", placeholders)})
                 AND cu.Correo IS NOT NULL
                 AND cu.Correo != ''
                 AND cu.activo = 1";
 
-            var usuarios = await _dbGestion.GetRowsObject<UsuarioEmail>(query, null, false);
+            var usuarios = await _dbGestion.GetRowsObject<UsuarioEmail>(query, parameters, false);
 
             var correos = usuarios
                 .Where(u => !string.IsNullOrWhiteSpace(u.Email))
@@ -152,6 +244,31 @@ public class EventoNotificationService(
             return [];
         }
     }
+    private async Task<string[]> ObtenerCorreosFuncionariosPrincipales()
+    {
+        try
+        {
+            var query = $@"
+                select Correo as Email 
+                from C_Funcionarios as cu where cu.idOrgano in (1029) AND cu.Correo IS NOT NULL AND cu.Correo != '' AND cu.activo = 1";
+
+            var usuarios = await _dbGestion.GetRowsObject<UsuarioEmail>(query, null, false);
+
+            var correos = usuarios
+                .Where(u => !string.IsNullOrWhiteSpace(u.Email))
+                .Select(u => u.Email.Trim())
+                .Distinct()
+                .ToArray();
+
+            return correos;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al obtener correos de funcionarios principales");
+            return [];
+        }
+    }
+
 
     /// <summary>
     /// Genera el HTML para la notificación del evento según la acción realizada
@@ -163,6 +280,7 @@ public class EventoNotificationService(
             "creado" => "#4CAF50",      // Verde
             "actualizado" => "#2196F3", // Azul
             "cancelado" => "#f44336",   // Rojo
+            "seguimiento" => "#FF9800", // Naranja
             _ => "#9E9E9E"              // Gris
         };
 
@@ -171,6 +289,7 @@ public class EventoNotificationService(
             "creado" => "✓",
             "actualizado" => "ⓘ",
             "cancelado" => "✕",
+            "seguimiento" => "🔔",
             _ => "•"
         };
 
@@ -311,4 +430,6 @@ public class EventoNotificationService(
 </body>
 </html>";
     }
+
+
 }

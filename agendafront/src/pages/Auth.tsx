@@ -25,17 +25,25 @@ export default function Auth() {
   const { update } = useContext(AuthContext);
 
   const handleSignIn = async (e: React.FormEvent) => {
+    console.log("baseurl:", import.meta.env.VITE_API_BASE_URL);
     e.preventDefault();
     setLoading(true);
+    debugger;
     try {
       const loginReponse = await agendaApi.post("/User/login", {
         usuario,
         password,
       });
+
       saveToken(loginReponse.data);
       update(getClaims());
       setLoading(false);
       toast.success("Sesión iniciada exitosamente!");
+      const rol = getClaims()?.find((claim) => claim.key === "rol");
+      if (rol?.value.toLowerCase() === "seguimiento") {
+        navigate("/seguimientos");
+        return;
+      }
       navigate("/dashboard");
     } catch (error) {
       toast.error("Error al iniciar sesión: credeciales no válidas");

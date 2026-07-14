@@ -2,19 +2,23 @@ import type Claim from "./Claim";
 
 interface AuthResponse {
   token: string;
-  expires_in: number;
+  refreshToken: string;
+  expiresIn: number;
 }
 
 const tokenKey = "token";
-const expiresInKey = "expires_in";
+const refreshTokenKey = "refreshToken";
+const expiresInKey = "expiresIn";
 
 export function saveToken(auth: AuthResponse) {
   localStorage.setItem(tokenKey, auth.token);
-  localStorage.setItem(expiresInKey, auth.expires_in.toString());
+  localStorage.setItem(refreshTokenKey, auth.refreshToken);
+  localStorage.setItem(expiresInKey, auth.expiresIn.toString());
 }
 
 export function logout() {
   localStorage.removeItem(tokenKey);
+  localStorage.removeItem(refreshTokenKey);
   localStorage.removeItem(expiresInKey);
 }
 
@@ -56,4 +60,8 @@ export function getClaims() {
 
 export function getToken() {
   return localStorage.getItem(tokenKey);
+}
+
+export function getRefreshToken() {
+  return localStorage.getItem(refreshTokenKey);
 }

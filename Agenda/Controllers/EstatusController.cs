@@ -1,4 +1,5 @@
 ﻿using Agenda.Core.Interfaces.Repository;
+using Agenda.Core.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
@@ -16,8 +17,8 @@ public class EstatusController(IDbRepositoryManager repositoryManager, ILogger<E
     private const string _cacheTag = "estatus";
 
     [HttpGet]
-    [OutputCache(Tags = [_cacheTag])]
-    public async Task<IActionResult> Index()
+    [OutputCache(Tags = [_cacheTag], Duration = 86400)]
+    public async Task<ActionResult<IEnumerable<Estatus>>> Index()
     {
         var list = await _repositoryManager.EstatusRepository.GetAll();
         return Ok(list);

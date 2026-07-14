@@ -19,7 +19,7 @@
 
   <ItemGroup>
     <Folder Include="Logs\" />
-    <Folder Include="uploads\" />
+    <Folder Include="uploads\1\" />
   </ItemGroup>
 
   <ItemGroup>

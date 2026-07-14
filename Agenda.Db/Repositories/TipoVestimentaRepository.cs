@@ -4,15 +4,15 @@ using Agenda.Db.Interfaces.DB;
 
 namespace Agenda.Db.Repositories;
 
-public class TipoVestimentaRepository(IDatabaseService db) : IRepository<TipoVestimenta>
+public class TipoVestimentaRepository(IDatabaseService db) : BaseRepository<TipoVestimenta>
 {
     private readonly IDatabaseService _db = db;
-    public async Task<IEnumerable<TipoVestimenta>> GetAll()
+    public override async Task<IEnumerable<TipoVestimenta>> GetAll()
     {
         return await _db.GetRowsObject<TipoVestimenta>("select id_vestimenta,tipo_vestimenta from TB_TIPO_VESTIMENTA", null, false);
     }
 
-    public async Task<TipoVestimenta?> GetById(int id)
+    public override async Task<TipoVestimenta?> GetById(int id)
     {
         var Params = new Dictionary<string, object>
         {

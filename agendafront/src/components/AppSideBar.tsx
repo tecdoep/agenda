@@ -25,6 +25,8 @@ import {
   LogOut,
   Menu,
   Search,
+  Sheet,
+  TrendingUp,
   User,
   Users,
 } from "lucide-react";
@@ -50,6 +52,19 @@ const baseNavItems: NavItem[] = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
   { title: "Calendario", url: "/calendar", icon: Calendar },
   { title: "Buscar", url: "/search", icon: Search },
+  { title: "Mi Pérfil", url: "/profile", icon: User },
+  { title: "Seguimientos", url: "/seguimientos", icon: Handshake },
+  {
+    title: "Reportes",
+    url: "",
+    icon: TrendingUp,
+    children: [
+      { title: "Seguimiento", url: "/reportes/segumiento", icon: Sheet },
+    ],
+  },
+];
+
+const seguimientoNavItems: NavItem[] = [
   { title: "Mi Pérfil", url: "/profile", icon: User },
   { title: "Seguimientos", url: "/seguimientos", icon: Handshake },
 ];
@@ -104,7 +119,11 @@ export function AppSidebar() {
   const userRole = rolClaim?.value.toLowerCase();
 
   const navItems =
-    userRole === "admin" ? [...baseNavItems, ...adminNavItems] : baseNavItems;
+    userRole === "admin"
+      ? [...baseNavItems, ...adminNavItems]
+      : userRole === "seguimiento"
+        ? seguimientoNavItems
+        : baseNavItems;
 
   return (
     <Sidebar collapsible="icon">

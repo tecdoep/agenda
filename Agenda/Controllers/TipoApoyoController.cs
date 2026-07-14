@@ -19,7 +19,7 @@ public class TipoApoyoController(IDbRepositoryManager repositoryManager, ILogger
 
     [HttpGet]
     [OutputCache(Tags = [_cacheTag])]
-    public async Task<IActionResult> Index()
+    public async Task<ActionResult<IEnumerable<TipoApoyo>>> Index()
     {
         var list = await _repositoryManager.TipoApoyoRepository.GetAll();
         return Ok(list);
@@ -27,7 +27,7 @@ public class TipoApoyoController(IDbRepositoryManager repositoryManager, ILogger
 
     [HttpPost]
     [OutputCache(Tags = [_cacheTag])]
-    public async Task<IActionResult> Create([FromBody] TipoApoyoUpdateDto tipoApoyo)
+    public async Task<ActionResult<TransactionEN>> Create([FromBody] TipoApoyoUpdateDto tipoApoyo)
     {
         var idUserAuth = User.FindFirst("id")?.Value;
 
@@ -59,7 +59,7 @@ public class TipoApoyoController(IDbRepositoryManager repositoryManager, ILogger
 
     [HttpPut("{id:int}")]
     [OutputCache(Tags = [_cacheTag])]
-    public async Task<IActionResult> Update(int id, [FromBody] TipoApoyoUpdateDto tipoApoyo)
+    public async Task<ActionResult<TransactionEN>> Update(int id, [FromBody] TipoApoyoUpdateDto tipoApoyo)
     {
         var idUserAuth = User.FindFirst("id")?.Value;
 
@@ -91,7 +91,7 @@ public class TipoApoyoController(IDbRepositoryManager repositoryManager, ILogger
 
     [HttpDelete("{id:int}")]
     [OutputCache(Tags = [_cacheTag])]
-    public async Task<IActionResult> Delete(int id)
+    public async Task<ActionResult<TransactionEN>> Delete(int id)
     {
         var idUserAuth = User.FindFirst("id")?.Value;
 

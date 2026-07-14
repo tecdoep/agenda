@@ -4,15 +4,15 @@ using Agenda.Db.Interfaces.DB;
 
 namespace Agenda.Db.Repositories;
 
-public class LocalidadRepository(IDatabaseService db) : IRepository<Localidad>
+public class LocalidadRepository(IDatabaseService db) : BaseRepository<Localidad>
 {
     private readonly IDatabaseService _db = db;
-    public async Task<IEnumerable<Localidad>> GetAll()
+    public override async Task<IEnumerable<Localidad>> GetAll()
     {
         return await _db.GetRowsObject<Localidad>("select IdLocalidad,CveLoc,NomLoc from C_Localidades", null, false);
     }
 
-    public async Task<IEnumerable<Localidad>> FilterById(int id)
+    public override async Task<IEnumerable<Localidad>> FilterById(int id)
     {
         var Params = new Dictionary<string, object>
         {
@@ -22,7 +22,7 @@ public class LocalidadRepository(IDatabaseService db) : IRepository<Localidad>
         return await _db.GetRowsObject<Localidad>("select IdLocalidad,CveLoc,NomLoc from C_Localidades where IdMunicipio=@idMpio", Params, false);
     }
 
-    public async Task<Localidad?> GetById(int id)
+    public override async Task<Localidad?> GetById(int id)
     {
         var Params = new Dictionary<string, object>
         {

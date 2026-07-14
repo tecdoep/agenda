@@ -1,7 +1,8 @@
-﻿using Agenda.Core.Enums;
+﻿using Agenda.Core.Dtos.Seguimiento;
+using Agenda.Core.Enums;
 using Agenda.Core.Interfaces.Reports;
 using Agenda.Core.Models;
-using Agenda.Infrastructure.Context.Reports.Excel;
+using Agenda.Infrastructure.Context.Reports.Agenda.Excel;
 using ClosedXML.Excel;
 using Microsoft.AspNetCore.Hosting;
 
@@ -58,4 +59,8 @@ public class ExcelReportGenerator(IWebHostEnvironment env) : IReportGenerator
         };
     }
 
+    public Task<byte[]> GenerateReportByEventoIdAsync(EventoConSeguimientosDto seguimientoDto, CancellationToken ct = default)
+    {
+        throw new NotImplementedException();
+    }
 }

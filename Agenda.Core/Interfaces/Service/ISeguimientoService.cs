@@ -26,7 +26,7 @@ public interface ISeguimientoService
     /// <summary>
     /// Actualiza un seguimiento existente
     /// </summary>
-    Task<TransactionEN> Update(int idSeguimiento, SeguimientoUpdateDto dto);
+    Task<TransactionEN> Update(int idSeguimiento, SeguimientoUpdateDto dto, string userId);
 
     /// <summary>
     /// Elimina un seguimiento
@@ -36,4 +36,4 @@ public interface ISeguimientoService
     Task<ArchivoPrivadoDto?> GetImage(int idSeguimiento, string filename);
 
 
-    }
+}

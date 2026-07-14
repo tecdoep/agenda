@@ -14,10 +14,13 @@ public static class SeguimientoExtensions
     {
         return new Seguimiento
         {
-            Acuerdos = dto.Acuerdos,
-            Resultados = dto.Resultados,
-            Observaciones = dto.Observaciones,
-            Evento_id = dto.IdEvento
+            Proyecto = dto.ProyectoDonacion ?? string.Empty,
+            Acuerdos = dto.Acuerdos ?? string.Empty,
+            Resultados = dto.Resultados ?? string.Empty,
+            Observaciones = dto.Observaciones ?? string.Empty,
+            Mejoras = dto.Mejoras ?? string.Empty,
+            Evento_id = dto.IdEvento,
+            Estatus_id = dto.Estatus_Id
         };
     }
 
@@ -26,9 +29,11 @@ public static class SeguimientoExtensions
         return new Seguimiento
         {
             Id = dto.Id,
-            Acuerdos = dto.Acuerdos,
-            Resultados = dto.Resultados,
-            Observaciones = dto.Observaciones,
+            Proyecto = dto.ProyectoDonacion ?? string.Empty,
+            Acuerdos = dto.Acuerdos ?? string.Empty,
+            Resultados = dto.Resultados ?? string.Empty,
+            Observaciones = dto.Observaciones ?? string.Empty,
+            Mejoras = dto.Mejoras ?? string.Empty,
             Evento_id = dto.IdEvento,
             Estatus_id = dto.Estatus_Id
         };
@@ -98,6 +103,7 @@ public static class SeguimientoExtensions
         };
     }
 
+
     /// <summary>
     /// Mapea un Seguimiento a SeguimientoResponseDto
     /// </summary>
@@ -106,9 +112,11 @@ public static class SeguimientoExtensions
         return new SeguimientoResponseDto
         {
             Id = seguimiento.Id,
+            Proyecto = seguimiento.Proyecto,
             Acuerdos = seguimiento.Acuerdos,
             Resultados = seguimiento.Resultados,
             Observaciones = seguimiento.Observaciones,
+            Mejoras = seguimiento.Mejoras,
             Estatus_Id = seguimiento.Estatus_id,
             Estatus = seguimiento.Estatus?.Nombre ?? "",
             EventoId = seguimiento.Evento_id,

@@ -94,6 +94,11 @@ public static class EventoExtensions
             {
                 IdFuncionario = eg.FuncionarioId,
                 AgendaId = eg.AgendaId
+            })],
+            FuncionariosCompartidos = [.. evento.EventoFuncionarios.Select(fc => new EventoFuncionarioDto
+            {
+                Id = fc.Id,
+                IdFuncionario = fc.IdFuncionario,                
             })]
         };
     }
@@ -105,7 +110,7 @@ public static class EventoExtensions
 
     /// <summary>
     /// Mapea un Evento (con relaciones cargadas) directamente a EventoConEstatusSeguimientosDto
-    /// ✅ EVITA el paso intermedio de EventoResponseDto
+    /// EVITA el paso intermedio de EventoResponseDto
     /// </summary>
     public static EventoConEstatusSeguimientosDto ToEventoConEstatusSeguimientosDto(
         this Evento evento,
@@ -149,6 +154,12 @@ public static class EventoExtensions
                 AgendaId = eg.AgendaId,
                 NombreFuncionario = string.Empty, 
                 Cargo = string.Empty 
+            })],
+            FuncionariosCompartidos = [.. evento.FuncionariosCompartidos.Select(fc => new EventoFuncionarioDto
+            {
+                Id = fc.Id,
+                IdFuncionario = fc.IdFuncionario,
+                NombreFuncionario = string.Empty
             })],
             Instruccion = evento.Instruccion,
             IdEstatusSeguimiento = estatusSeguimiento?.Id ?? estatusDefault?.Id ?? 1,

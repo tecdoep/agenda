@@ -7,8 +7,8 @@ namespace Agenda.Db.Context;
 public class SqlExecutor(string connectionString) : ISqlExecutor
 {
     private readonly string _connectionString = connectionString;
-    private SqlConnection _connection;
-    private SqlTransaction _transaction;
+    private SqlConnection? _connection;
+    private SqlTransaction? _transaction;
 
     public SqlConnection Connection => _connection;
     public SqlTransaction CurrentTransaction => _transaction;
@@ -80,7 +80,10 @@ public class SqlExecutor(string connectionString) : ISqlExecutor
     public void Dispose()
     {
         _transaction?.Dispose();
+        _transaction = null;
+        _connection?.Close();
         _connection?.Dispose();
+        _connection = null;
     }
 
     public async Task<int> ExecuteNonQueryAsync(string storedProcedure, Dictionary<string, object>? parameters = null, bool setStoreProcedure = true)
@@ -96,14 +99,15 @@ public class SqlExecutor(string connectionString) : ISqlExecutor
     }
     private async Task<int> ExecuteNonQueryAsync(SqlTransaction transaction, string storedProcedure, Dictionary<string, object>? parameters = null, bool setStoreProcedure = true)
     {
-        var connection = transaction?.Connection ?? new SqlConnection(_connectionString);
-        bool isLocalConnection = false;
+        SqlConnection? localConnection = null;
+        var connection = transaction?.Connection;
         try
         {
-            if (transaction == null && connection.State != ConnectionState.Open)
+            if (connection == null)
             {
+                localConnection = new SqlConnection(_connectionString);
+                connection = localConnection;
                 await connection.OpenAsync();
-                isLocalConnection = true;
             }
 
             await using var command = new SqlCommand(storedProcedure, connection, transaction)
@@ -124,12 +128,11 @@ public class SqlExecutor(string connectionString) : ISqlExecutor
         }
         catch (Exception ex)
         {
-            if (isLocalConnection && connection != null)
-            {
-                await connection.CloseAsync();
-                connection.Dispose();
-            }
             throw new ApplicationException($"{ex.Message}", ex);
+        }
+        finally
+        {
+            localConnection?.Dispose();
         }
     }
 
@@ -147,15 +150,17 @@ public class SqlExecutor(string connectionString) : ISqlExecutor
 
     private async Task<object?> ExecuteScalarAsync(SqlTransaction transaction, string storedProcedure, Dictionary<string, object>? parameters = null, bool setStoreProcedure = true)
     {
-        var connection = transaction?.Connection ?? new SqlConnection(_connectionString);
-        bool isLocalConnection = false;
+        SqlConnection? localConnection = null;
+        var connection = transaction?.Connection;
         try
         {
-            if (transaction == null && connection.State != ConnectionState.Open)
+            if (connection == null)
             {
+                localConnection = new SqlConnection(_connectionString);
+                connection = localConnection;
                 await connection.OpenAsync();
-                isLocalConnection = true;
             }
+
             await using var command = new SqlCommand(storedProcedure, connection, transaction)
             {
                 CommandType = setStoreProcedure ? CommandType.StoredProcedure : CommandType.Text,
@@ -172,16 +177,14 @@ public class SqlExecutor(string connectionString) : ISqlExecutor
             var result = await command.ExecuteScalarAsync();
 
             return result == DBNull.Value ? null : result;
-
         }
         catch (Exception ex)
         {
-            if (isLocalConnection && connection != null)
-            {
-                await connection.CloseAsync();
-                connection.Dispose();
-            }
             throw new ApplicationException($"Error inesperado ejecutando '{ex.Message}'", ex);
+        }
+        finally
+        {
+            localConnection?.Dispose();
         }
     }
 }

@@ -9,17 +9,20 @@ import {
 import { CardSkeleton } from "@/components/ui/CardSkeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
+import { agendaApi } from "@/api/agenda.api";
 import {
   Breadcrumb,
   BreadcrumbItem,
   BreadcrumbList,
   BreadcrumbPage,
 } from "@/components/ui/breadcrumb";
+import type { FormatoReporte } from "@/components/ui/dialog-report";
 import EventCard from "@/features/seguimientos/components/EventCard";
 import { useSeguimientoData } from "@/features/seguimientos/hooks/useSeguimientoData";
 import { type Event } from "@/types/EventoModel";
 import { ArrowDownToLine, ArrowRightToLine, ArrowUpToLine } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 
 export default function SeguimientosPage() {
   const [activeTab, setActiveTab] = useState("asignados");
@@ -30,6 +33,51 @@ export default function SeguimientosPage() {
   const onSelectEvent = (event: Event) => {
     setSelectedEvent(event);
     setIsDialogOpen(true);
+  };
+
+  const getFileExtension = (formato: FormatoReporte): string => {
+    switch (formato) {
+      case "Word":
+        return "docx";
+      case "Excel":
+        return "xlsx";
+      case "PDF":
+        return "pdf";
+      default:
+        return "pdf";
+    }
+  };
+
+  const onDownloadFicha = async (evento: Event, formato: FormatoReporte) => {
+    setSelectedEvent(evento);
+    const idEvento = evento.idEvento?.toString() || "";
+    try {
+      const response = await agendaApi.get(
+        `/Reportes/evento/${idEvento}&format=${formato === "Word" ? 0 : formato === "Excel" ? 1 : 2}`,
+        {
+          responseType: "blob",
+        },
+      );
+
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement("a");
+      link.href = url;
+
+      const fileName = `Ficha_de_seguimiento_${idEvento}_${new Date().toISOString().split("T")[0]}.${getFileExtension(formato)}`;
+      link.download = fileName;
+
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      window.URL.revokeObjectURL(url);
+      toast.success(`Reporte ${formato} descargado exitosamente`);
+    } catch (error) {
+      console.error(error);
+      toast.error("Error al descargar el reporte");
+    } finally {
+      setSelectedEvent(null);
+    }
   };
 
   return (
@@ -91,7 +139,7 @@ export default function SeguimientosPage() {
               </TabsList>
 
               <div className=" px-1 mt-2">
-                {isLoading && <CardSkeleton columnas={2} filas={4} />}
+                {isLoading && <CardSkeleton columnas={1} filas={3} />}
                 <TabsContent value="asignados" className="space-y-3 mt-0">
                   {asiganados.length === 0 ? (
                     <p className="text-sm text-muted-foreground text-center py-4">
@@ -120,6 +168,7 @@ export default function SeguimientosPage() {
                         event={event}
                         showDetails={onSelectEvent}
                         isActive={selectedEvent?.idEvento === event.idEvento}
+                        downloadFicha={onDownloadFicha}
                       />
                     ))
                   )}
@@ -136,6 +185,7 @@ export default function SeguimientosPage() {
                         event={event}
                         showDetails={onSelectEvent}
                         isActive={selectedEvent?.idEvento === event.idEvento}
+                        downloadFicha={onDownloadFicha}
                       />
                     ))
                   )}

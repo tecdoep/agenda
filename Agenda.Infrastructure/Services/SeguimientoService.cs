@@ -10,11 +10,17 @@ using Newtonsoft.Json;
 
 namespace Agenda.Infrastructure.Services;
 
-public class SeguimientoService(IDbRepositoryManager repositoryManager, ILogger<SeguimientoService> logger, IEventoService eventoService) : ISeguimientoService
+public class SeguimientoService(
+    IDbRepositoryManager repositoryManager,
+    ILogger<SeguimientoService> logger,
+    IEventoService eventoService,
+    IEventoNotificationService eventoNotificationService) : ISeguimientoService
 {
     private readonly IDbRepositoryManager _repositoryManager = repositoryManager;
     private readonly ILogger<SeguimientoService> _logger = logger;
     private readonly IEventoService _eventoService = eventoService;
+    private readonly IEventoNotificationService _eventoNotificationService = eventoNotificationService;
+
 
     public async Task<EventoConSeguimientosDto?> GetByEventoId(int eventoId, string userId)
     {
@@ -91,16 +97,16 @@ public class SeguimientoService(IDbRepositoryManager repositoryManager, ILogger<
 
         seguimiento.SeguimientosTiposApoyo = await tiposApoyoTask;
         seguimiento.SeguimientosTiposPersona = await tiposPersonaTask;
-        seguimiento.Estatus= await tipoEstatusTask;
+        seguimiento.Estatus = await tipoEstatusTask;
     }
 
     public async Task<TransactionEN> Create(int eventoId, SeguimientoCreateDto dto, string userId)
     {
         try
         {
-            var evento = await _repositoryManager.EventoRepository.GetById(eventoId, userId) ?? throw new Exception("Evento no encontrado o el usuario no tiene acceso");
+            var evento = await _repositoryManager.EventoRepository.GetByIdAndIdFunSeguimiento(eventoId, userId) ?? throw new Exception("Evento no encontrado o el usuario no tiene acceso");
 
-            var seguimiento = dto.ToModel();
+            var seguimiento = dto.ToModel();            
 
             var seguimientoInserted = await _repositoryManager.SeguimientoRepository.Insert(seguimiento);
 
@@ -147,11 +153,16 @@ public class SeguimientoService(IDbRepositoryManager repositoryManager, ILogger<
     }
 
 
-    public async Task<TransactionEN> Update(int idSeguimiento, SeguimientoUpdateDto dto)
+    public async Task<TransactionEN> Update(int idSeguimiento, SeguimientoUpdateDto dto, string userId)
     {
         try
         {
             var existingSeguimiento = await _repositoryManager.SeguimientoRepository.GetById(idSeguimiento) ?? throw new Exception("Seguimiento no encontrado");
+
+            if (existingSeguimiento.Estatus_id == 3)
+            {
+                throw new Exception("No se puede actualizar un seguimiento con estatus Finalizado");
+            }
 
             dto.Id = idSeguimiento;
             var seguimiento = dto.ToModel();
@@ -179,7 +190,7 @@ public class SeguimientoService(IDbRepositoryManager repositoryManager, ILogger<
 
             var seguimientoApoyos = JsonConvert.DeserializeObject<List<SeguimientoApoyosCreateDto>>(dto.SeguimientoApoyo) ?? [];
             var seguimientoPersonas = JsonConvert.DeserializeObject<List<SeguimientoTipoPersonaCreateDto>>(dto.SeguimientoPersona) ?? [];
-            var eliminarImagenes= JsonConvert.DeserializeObject<List<string>>(dto.ImagenesEliminar) ?? [];
+            var eliminarImagenes = JsonConvert.DeserializeObject<List<string>>(dto.ImagenesEliminar) ?? [];
 
             foreach (var imagen in eliminarImagenes)
             {
@@ -216,6 +227,14 @@ public class SeguimientoService(IDbRepositoryManager repositoryManager, ILogger<
             }
 
             await SaveFiles(dto.Imagenes ?? [], idSeguimiento);
+
+            if (seguimiento.Estatus_id == 3)
+            {
+                var evento = await _eventoService.GetByIdFunSeguimiento(seguimiento.Evento_id, userId);
+                var eventoConSeguimiento = evento?.ToEventoConSeguimientosDto(seguimiento);
+                if (eventoConSeguimiento != null)
+                    await _eventoNotificationService.NotificarSeguimientoFinalizado(seguimiento.Evento_id, eventoConSeguimiento, userId, CancellationToken.None);
+            }
 
             return new TransactionEN
             {
@@ -338,4 +357,5 @@ public class SeguimientoService(IDbRepositoryManager repositoryManager, ILogger<
             _ => "application/octet-stream"
         };
     }
+
 }

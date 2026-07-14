@@ -7,12 +7,12 @@ public interface IEventoRepository
     Task<IEnumerable<Evento>> GetAll(string userId);
     Task<IEnumerable<Evento>> GetTodayTomorroAndTwoDays(string userId);
     Task<IEnumerable<Evento>> GetByFunSeguimiento(string userId);
-    Task<IEnumerable<FuncionarioGestion>> FuncionariosGestion();
     Task<Evento?> GetById(int id, string userId);
+    Task<Evento?> GetByIdAndIdFunSeguimiento(int id, string userId);
     Task<Evento?> GetByIdFunSeguimiento(int id, string userId);
     Task<TransactionEN> Insert(Evento evento);
     Task<TransactionEN> Update(Evento evento, Evento eventoExist);
     Task<TransactionEN> Delete(int idEvento);
-    Task<IEnumerable<Evento>> GetFiltered(string userId, int? idEstado = null, int[]? idMpio = null, int? idLocalidad = null, string? search = null, DateTime? from = null, DateTime? to = null, int? page = null, int? pageSize = null);
+    Task<IEnumerable<Evento>> GetFiltered(string userId, int? idEstado = null, int[]? idMpio = null, int? idLocalidad = null, string? search = null, DateTime? from = null, DateTime? to = null, bool? isFunSeguimiento = false, int? page = null, int? pageSize = null);
     Task<TransactionEN> UpdateEstatus(int idEvento, int idEstatus);
 }

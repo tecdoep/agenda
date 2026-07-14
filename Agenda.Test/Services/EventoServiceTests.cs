@@ -11,13 +11,11 @@ namespace Agenda.Test.Services;
 public class EventoServiceTests
 {
     private readonly Mock<IDbRepositoryManager> _mockRepositoryManager;
-    private readonly Mock<IEventoNotificationService> _mockNotificationService;
+    private readonly Mock<IEventoRelationshipLoader> _mockRelationshipLoader;
+    private readonly Mock<IEventoGestionManager> _mockGestionManager;
     private readonly Mock<ILogger<EventoService>> _mockLogger;
     private readonly Mock<IEventoRepository> _mockEventoRepository;
     private readonly Mock<IEventosSharedRepository> _mockEventoSharedRepository;
-    private readonly Mock<IFuncionariosRepository> _mockFuncionarioRepository;
-    private readonly Mock<IRepository<Estado>> _mockEstadoRepository;
-    private readonly Mock<IRepository<Municipio>> _mockMunicipioRepository;
     private readonly Mock<IRepository<Estatus>> _mockEstatusRepository;
     private readonly Mock<IEventoGestionRepository> _mockEventoGestionRepository;
     private readonly EventoService _service;
@@ -25,29 +23,32 @@ public class EventoServiceTests
     public EventoServiceTests()
     {
         _mockRepositoryManager = new Mock<IDbRepositoryManager>();
-        _mockNotificationService = new Mock<IEventoNotificationService>();
+        _mockRelationshipLoader = new Mock<IEventoRelationshipLoader>();
+        _mockGestionManager = new Mock<IEventoGestionManager>();
         _mockLogger = new Mock<ILogger<EventoService>>();
 
         _mockEventoRepository = new Mock<IEventoRepository>();
         _mockEventoSharedRepository = new Mock<IEventosSharedRepository>();
-        _mockFuncionarioRepository = new Mock<IFuncionariosRepository>();
-        _mockEstadoRepository = new Mock<IRepository<Estado>>();
-        _mockMunicipioRepository = new Mock<IRepository<Municipio>>();
         _mockEstatusRepository = new Mock<IRepository<Estatus>>();
         _mockEventoGestionRepository = new Mock<IEventoGestionRepository>();
 
-        // Setup repository manager
         _mockRepositoryManager.Setup(rm => rm.EventoRepository).Returns(_mockEventoRepository.Object);
         _mockRepositoryManager.Setup(rm => rm.EventoSharedRepository).Returns(_mockEventoSharedRepository.Object);
-        _mockRepositoryManager.Setup(rm => rm.FuncionarioRepository).Returns(_mockFuncionarioRepository.Object);
-        _mockRepositoryManager.Setup(rm => rm.EstadoRepository).Returns(_mockEstadoRepository.Object);
-        _mockRepositoryManager.Setup(rm => rm.MunicipioRepository).Returns(_mockMunicipioRepository.Object);
         _mockRepositoryManager.Setup(rm => rm.EstatusRepository).Returns(_mockEstatusRepository.Object);
         _mockRepositoryManager.Setup(rm => rm.EventoGestionRepository).Returns(_mockEventoGestionRepository.Object);
 
+        _mockRelationshipLoader
+            .Setup(r => r.LoadRelationshipsAsync(It.IsAny<Evento>()))
+            .Returns(Task.CompletedTask);
+
+        _mockRelationshipLoader
+            .Setup(r => r.LoadRelationshipsBatchAsync(It.IsAny<List<Evento>>()))
+            .ReturnsAsync((List<Evento> eventos) => eventos);
+
         _service = new EventoService(
             _mockRepositoryManager.Object,
-            _mockNotificationService.Object,
+            _mockRelationshipLoader.Object,
+            _mockGestionManager.Object,
             _mockLogger.Object
         );
     }
@@ -57,11 +58,10 @@ public class EventoServiceTests
     [Fact]
     public async Task Create_ConDatosValidos_DebeRetornarExito()
     {
-        // Arrange
         var userId = "user123";
         var dto = new EventoCreateDto
         {
-            NombreEvento = "Reunión Importante",
+            NombreEvento = "ReuniÃ³n Importante",
             Fecha = DateTime.Now.AddDays(1),
             Fin = DateTime.Now.AddDays(1).AddHours(2),
             Lugar = "Oficina Central",
@@ -85,30 +85,21 @@ public class EventoServiceTests
 
         _mockEventoRepository
             .Setup(r => r.GetById(100, userId))
-            .ReturnsAsync(new Evento { id_evento = 100, nombre_evento = "Reunión Importante" });
+            .ReturnsAsync(new Evento { id_evento = 100, nombre_evento = "ReuniÃ³n Importante" });
 
-        SetupRelationshipMocks();
-
-        // Act
         var result = await _service.Create(dto, userId);
 
-        // Assert
         Assert.True(result.Success);
         Assert.Equal(100, result.Id);
         Assert.NotNull(result.Data);
         Assert.Equal("Evento creado correctamente", result.Message);
 
         _mockEventoRepository.Verify(r => r.Insert(It.IsAny<Evento>()), Times.Once);
-        _mockNotificationService.Verify(
-            n => n.NotificarEventoCreado(100, It.IsAny<Evento>()),
-            Times.Once
-        );
     }
 
     [Fact]
     public async Task Create_CuandoFallaInsercion_DebeRetornarError()
     {
-        // Arrange
         var userId = "user123";
         var dto = new EventoCreateDto
         {
@@ -133,29 +124,22 @@ public class EventoServiceTests
             .Setup(r => r.Insert(It.IsAny<Evento>()))
             .ReturnsAsync(transactionResult);
 
-        // Act
         var result = await _service.Create(dto, userId);
 
-        // Assert
         Assert.False(result.Success);
         Assert.Equal("Error al insertar en la base de datos", result.Message);
         Assert.Equal(0, result.Id);
 
         _mockEventoRepository.Verify(r => r.Insert(It.IsAny<Evento>()), Times.Once);
-        _mockNotificationService.Verify(
-            n => n.NotificarEventoCreado(It.IsAny<int>(), It.IsAny<Evento>()),
-            Times.Never
-        );
     }
 
     [Fact]
     public async Task Create_ConFuncionariosGestion_DebeAsignarlos()
     {
-        // Arrange
         var userId = "user123";
         var dto = new EventoCreateDto
         {
-            NombreEvento = "Evento con gestión",
+            NombreEvento = "Evento con gestiÃ³n",
             Fecha = DateTime.Now,
             Fin = DateTime.Now.AddHours(2),
             Lugar = "Lugar",
@@ -184,12 +168,8 @@ public class EventoServiceTests
             .Setup(r => r.SetAgendaGestion(It.IsAny<Evento>()))
             .ReturnsAsync(new List<int> { 1, 2, 3 });
 
-        SetupRelationshipMocks();
-
-        // Act
         var result = await _service.Create(dto, userId);
 
-        // Assert
         Assert.True(result.Success);
 
         _mockEventoGestionRepository.Verify(
@@ -214,7 +194,6 @@ public class EventoServiceTests
     [Fact]
     public async Task Update_ConDatosValidos_DebeRetornarExito()
     {
-        // Arrange
         var userId = "user123";
         var eventoId = 100;
         var dto = new EventoUpdateDto
@@ -245,12 +224,12 @@ public class EventoServiceTests
             .Setup(r => r.Update(It.IsAny<Evento>(), eventoExistente))
             .ReturnsAsync(new TransactionEN { Success = true, Id = eventoId });
 
-        SetupRelationshipMocks();
+        _mockRelationshipLoader
+            .Setup(r => r.LoadRelationshipsAsync(It.Is<Evento>(e => e.id_evento == eventoId)))
+            .Returns(Task.CompletedTask);
 
-        // Act
         var result = await _service.Update(eventoId, dto, userId);
 
-        // Assert
         Assert.True(result.Success);
         Assert.Equal(eventoId, result.Id);
 
@@ -258,17 +237,11 @@ public class EventoServiceTests
             r => r.Update(It.IsAny<Evento>(), eventoExistente),
             Times.Once
         );
-
-        _mockNotificationService.Verify(
-            n => n.NotificarEventoActualizado(eventoId, It.IsAny<Evento>()),
-            Times.Once
-        );
     }
 
     [Fact]
     public async Task Update_CuandoEventoNoExiste_DebeRetornarError()
     {
-        // Arrange
         var userId = "user123";
         var eventoId = 999;
         var dto = new EventoUpdateDto
@@ -289,10 +262,8 @@ public class EventoServiceTests
             .Setup(r => r.GetById(eventoId, userId))
             .ReturnsAsync((Evento?)null);
 
-        // Act
         var result = await _service.Update(eventoId, dto, userId);
 
-        // Assert
         Assert.False(result.Success);
         Assert.Equal("Evento no encontrado", result.Message);
         Assert.Equal(eventoId, result.Id);
@@ -306,7 +277,6 @@ public class EventoServiceTests
     [Fact]
     public async Task Update_CuandoFallaActualizacion_DebeRetornarError()
     {
-        // Arrange
         var userId = "user123";
         var eventoId = 100;
         var dto = new EventoUpdateDto
@@ -337,10 +307,8 @@ public class EventoServiceTests
                 Message = "Error al actualizar"
             });
 
-        // Act
         var result = await _service.Update(eventoId, dto, userId);
 
-        // Assert
         Assert.False(result.Success);
         Assert.Equal("Error al actualizar", result.Message);
     }
@@ -352,7 +320,6 @@ public class EventoServiceTests
     [Fact]
     public async Task GetById_CuandoEventoExiste_DebeRetornarEvento()
     {
-        // Arrange
         var userId = "user123";
         var eventoId = 100;
 
@@ -370,12 +337,8 @@ public class EventoServiceTests
             .Setup(r => r.GetById(eventoId, userId))
             .ReturnsAsync(evento);
 
-        SetupRelationshipMocks();
-
-        // Act
         var result = await _service.GetById(eventoId, userId);
 
-        // Assert
         Assert.NotNull(result);
         Assert.Equal(eventoId, result.IdEvento);
         Assert.Equal("Evento Test", result.NombreEvento);
@@ -384,7 +347,6 @@ public class EventoServiceTests
     [Fact]
     public async Task GetById_CuandoEventoNoExiste_DebeRetornarNull()
     {
-        // Arrange
         var userId = "user123";
         var eventoId = 999;
 
@@ -392,10 +354,8 @@ public class EventoServiceTests
             .Setup(r => r.GetById(eventoId, userId))
             .ReturnsAsync((Evento?)null);
 
-        // Act
         var result = await _service.GetById(eventoId, userId);
 
-        // Assert
         Assert.Null(result);
     }
 
@@ -406,7 +366,6 @@ public class EventoServiceTests
     [Fact]
     public async Task LoadAllEvents_DebeRetornarEventosDelUsuarioYCompartidos()
     {
-        // Arrange
         var userId = "user123";
 
         var eventosOwner = new List<Evento>
@@ -427,12 +386,8 @@ public class EventoServiceTests
             .Setup(r => r.GetByUser(userId))
             .ReturnsAsync(eventosShared);
 
-        SetupRelationshipMocks();
-
-        // Act
         var result = await _service.LoadAllEvents(userId);
 
-        // Assert
         Assert.NotNull(result);
         Assert.Equal(2, result.Count());
     }
@@ -444,7 +399,6 @@ public class EventoServiceTests
     [Fact]
     public async Task LoadTodayAndTwoDays_DebeRetornarEventosProximos()
     {
-        // Arrange
         var userId = "user123";
 
         var eventosOwner = new List<Evento>
@@ -465,69 +419,10 @@ public class EventoServiceTests
             .Setup(r => r.GetByUserAndDate(userId))
             .ReturnsAsync(eventosShared);
 
-        SetupRelationshipMocks();
-
-        // Act
         var result = await _service.LoadTodayAndTwoDays(userId);
 
-        // Assert
         Assert.NotNull(result);
         Assert.Equal(2, result.Count());
-    }
-
-    #endregion
-
-    #region Helper Methods
-
-    private void SetupRelationshipMocks()
-    {
-        _mockFuncionarioRepository
-            .Setup(r => r.GetById(It.IsAny<int>()))
-            .ReturnsAsync(new Funcionario { IdFuncionario = 1, NombreFuncionario = "Juan" });
-
-        _mockFuncionarioRepository
-            .Setup(r => r.GetAll())
-            .ReturnsAsync(new List<Funcionario>
-            {
-                new() { IdFuncionario = 1, NombreFuncionario = "Juan" }
-            });
-
-        _mockEstadoRepository
-            .Setup(r => r.GetById(It.IsAny<int>()))
-            .ReturnsAsync(new Estado { idEstado = 1, estado = "Chiapas" });
-
-        _mockEstadoRepository
-            .Setup(r => r.GetAll())
-            .ReturnsAsync(new List<Estado>
-            {
-                new() { idEstado = 1, estado = "Chiapas" }
-            });
-
-        _mockMunicipioRepository
-            .Setup(r => r.GetById(It.IsAny<int>()))
-            .ReturnsAsync(new Municipio { idMpio = 1, municipio = "Tuxtla" });
-
-        _mockMunicipioRepository
-            .Setup(r => r.GetAll())
-            .ReturnsAsync(new List<Municipio>
-            {
-                new() { idMpio = 1, municipio = "Tuxtla" }
-            });
-
-        _mockEstatusRepository
-            .Setup(r => r.GetById(It.IsAny<int>()))
-            .ReturnsAsync(new Estatus { Id = 1, Nombre = "Activo" });
-
-        _mockEstatusRepository
-            .Setup(r => r.GetAll())
-            .ReturnsAsync(new List<Estatus>
-            {
-                new() { Id = 1, Nombre = "Activo" }
-            });
-
-        _mockEventoGestionRepository
-            .Setup(r => r.GetGestionByEvent(It.IsAny<int>()))
-            .ReturnsAsync(new List<EventoGestion>());
     }
 
     #endregion

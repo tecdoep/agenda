@@ -1,12 +1,13 @@
-import { AdminRoute } from "@/components/AdminRoute";
 import BlankLayout from "@/components/BlankLayout";
 import Layout from "@/components/Layout";
 import { LazyRoute } from "@/components/LazyRoute";
 import ApoyosPage from "@/pages/catalogos/ApoyosPage";
 import PersonasPage from "@/pages/catalogos/PersonasPage";
+import ReporteSeguimiento from "@/pages/Reportes/ReporteSeguimiento";
 import SeguimientoEventoPage from "@/pages/SeguimientoEventoPage";
 
 import ProtectedRoutes from "@/security/ProtectedRoutes";
+import { RoleGuard } from "@/security/RoleGuard";
 import { lazy } from "react";
 import { createBrowserRouter, Navigate } from "react-router";
 
@@ -57,7 +58,9 @@ const Router = [
             path: "dashboard",
             element: (
               <LazyRoute>
-                <Dashboard />
+                <RoleGuard blockedRoles={["seguimiento"]}>
+                  <Dashboard />
+                </RoleGuard>
               </LazyRoute>
             ),
           },
@@ -65,7 +68,9 @@ const Router = [
             path: "calendar",
             element: (
               <LazyRoute>
-                <CalendarPage />
+                <RoleGuard blockedRoles={["seguimiento"]}>
+                  <CalendarPage />
+                </RoleGuard>
               </LazyRoute>
             ),
           },
@@ -73,7 +78,9 @@ const Router = [
             path: "search",
             element: (
               <LazyRoute>
-                <Search />
+                <RoleGuard blockedRoles={["seguimiento"]}>
+                  <Search />
+                </RoleGuard>
               </LazyRoute>
             ),
           },
@@ -105,9 +112,9 @@ const Router = [
             path: "users",
             element: (
               <LazyRoute>
-                <AdminRoute>
+                <RoleGuard allowedRoles={["admin"]}>
                   <Users />
-                </AdminRoute>
+                </RoleGuard>
               </LazyRoute>
             ),
           },
@@ -115,9 +122,9 @@ const Router = [
             path: "catalogo/apoyos",
             element: (
               <LazyRoute>
-                <AdminRoute>
+                <RoleGuard allowedRoles={["admin"]}>
                   <ApoyosPage />
-                </AdminRoute>
+                </RoleGuard>
               </LazyRoute>
             ),
           },
@@ -125,9 +132,27 @@ const Router = [
             path: "catalogo/personas",
             element: (
               <LazyRoute>
-                <AdminRoute>
+                <RoleGuard allowedRoles={["admin"]}>
                   <PersonasPage />
-                </AdminRoute>
+                </RoleGuard>
+              </LazyRoute>
+            ),
+          },
+          {
+            path: "reportes/segumiento",
+            element: (
+              <LazyRoute>
+                <RoleGuard allowedRoles={["admin", "capturista"]}>
+                  <ReporteSeguimiento />
+                </RoleGuard>
+              </LazyRoute>
+            ),
+          },
+          {
+            path: "404",
+            element: (
+              <LazyRoute>
+                <Error />
               </LazyRoute>
             ),
           },

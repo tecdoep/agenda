@@ -4,14 +4,14 @@ using Agenda.Db.Interfaces.DB;
 
 namespace Agenda.Db.Repositories;
 
-public class TipoPersonaRepository(IDatabaseService db) : IRepository<TipoPersona>
+public class TipoPersonaRepository(IDatabaseService db) : BaseRepository<TipoPersona>
 {
     private readonly IDatabaseService _db = db;
-    public async Task<IEnumerable<TipoPersona>> GetAll()
+    public override async Task<IEnumerable<TipoPersona>> GetAll()
     {
         return await _db.GetRowsObject<TipoPersona>("select id,nombre from C_TipoPersona", null, false);
     }
-    public Task<TipoPersona?> GetById(int id)
+    public override Task<TipoPersona?> GetById(int id)
     {
         var Params = new Dictionary<string, object>
         {
@@ -20,7 +20,7 @@ public class TipoPersonaRepository(IDatabaseService db) : IRepository<TipoPerson
 
         return _db.GetRow<TipoPersona>("select id,nombre from C_TipoPersona where id=@id", Params, false);
     }
-    public async Task<TransactionEN> Insert(TipoPersona tipoPersona)
+    public override async Task<TransactionEN> Insert(TipoPersona tipoPersona)
     {
         var Params = new Dictionary<string, object>
         {
@@ -31,7 +31,7 @@ public class TipoPersonaRepository(IDatabaseService db) : IRepository<TipoPerson
         return await _db.ExecuteIUD("insert into C_TipoPersona (nombre, userid_created_at) values (@nombre, @userid_created_at)", Params,false,false);
     }
 
-    public async Task<TransactionEN> Update(TipoPersona tipoPersona)
+    public override async Task<TransactionEN> Update(TipoPersona tipoPersona)
     {
         var Params = new Dictionary<string, object>
         {
@@ -43,7 +43,7 @@ public class TipoPersonaRepository(IDatabaseService db) : IRepository<TipoPerson
         return await _db.ExecuteIUD("update C_TipoPersona set nombre=@nombre, userid_updated_at=@userid_updated_at where id=@id", Params,false,false);
     }
 
-    public async Task<TransactionEN> Delete(int id)
+    public override async Task<TransactionEN> Delete(int id)
     {
         var Params = new Dictionary<string, object>
         {

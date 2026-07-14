@@ -5,12 +5,16 @@ const TIPOEVENTO = {
 
 type TIPOEVENTO = (typeof TIPOEVENTO)[keyof typeof TIPOEVENTO];
 
-interface FuncionarioGestion {
+type FuncionarioGestion = {
   idFuncionario: number;
   nombreFuncionario: string;
   cargo: string;
   agendaId: number;
-}
+};
+type FuncionarioCompartido = {
+  id: number;
+  idFuncionario: number;
+};
 interface Event {
   idEvento?: number;
   nombreEvento: string;
@@ -34,6 +38,7 @@ interface Event {
   observaciones: string;
   instruccion: string;
   funcionariosGestion?: FuncionarioGestion[];
+  funcionariosCompartidos?: FuncionarioCompartido[];
   color?: string;
   dia?: number;
   idEstatus: number;
@@ -52,9 +57,11 @@ export interface Seguimiento extends Event {
       id?: number;
       estatus_Id?: string;
       estatus?: string;
+      proyecto: string;
       acuerdos: string;
       resultados: string;
       observaciones: string;
+      mejoras: string;
       seguimientoApoyo: [SeguimientoApoyo];
       seguimientoPersona: [TipoPersona];
       imagenes: [string];
@@ -81,5 +88,20 @@ interface TipoPersona {
   nombre: string;
 }
 
+interface SeguimientoData {
+  idEvento: number;
+  evento: string;
+  fecha: string;
+  asignado: string;
+  estatus: string;
+  municipio: string;
+}
+
 export { TIPOEVENTO };
-export type { Event, SeguimientoApoyo, TipoApoyo, TipoPersona };
+export type {
+  Event,
+  SeguimientoApoyo,
+  SeguimientoData,
+  TipoApoyo,
+  TipoPersona,
+};

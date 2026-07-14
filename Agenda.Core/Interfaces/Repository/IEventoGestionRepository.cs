@@ -14,4 +14,5 @@ public interface IEventoGestionRepository
 
     Task DeleteAgendaGestion(List<int?> agendaIds);
     Task<List<EventoGestion>> GetGestionByEvent(int id_evento);
+    Task<List<EventoGestion>> GetGestionByEventsAsync(IEnumerable<int> eventosIds);
 }

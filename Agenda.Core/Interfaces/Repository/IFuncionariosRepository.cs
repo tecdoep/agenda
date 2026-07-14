@@ -4,5 +4,5 @@ namespace Agenda.Core.Interfaces.Repository;
 
 public interface IFuncionariosRepository : IRepository<Funcionario>
 {
-    Task<IEnumerable<Funcionario>> GetByUserId(int idUser);
+    Task<IEnumerable<Funcionario>> GetByUserId(int idUser);   
 }

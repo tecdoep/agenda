@@ -4,16 +4,11 @@ using Agenda.Db.Interfaces.DB;
 
 namespace Agenda.Db.Repositories;
 
-public class SeguimientoRepository(IDatabaseService db) : ISeguimientoRepository
+public class SeguimientoRepository(IDatabaseService db) : BaseRepository<Seguimiento>, ISeguimientoRepository
 {
     private readonly IDatabaseService _db = db;
 
-    public Task<IEnumerable<Seguimiento>> GetAll()
-    {
-        throw new NotImplementedException();
-    }
-
-    public async Task<Seguimiento?> GetById(int id)
+    public override async Task<Seguimiento?> GetById(int id)
     {
         var Params = new Dictionary<string, object>
         {
@@ -23,9 +18,11 @@ public class SeguimientoRepository(IDatabaseService db) : ISeguimientoRepository
         return await _db.GetRow<Seguimiento>(@"
             SELECT 
                 id,
+                proyecto,
                 acuerdos,
                 resultados,
                 observaciones,
+                mejoras,
                 evento_id 
             FROM P_Seguimiento 
             WHERE id = @id", Params, false);
@@ -44,9 +41,11 @@ public class SeguimientoRepository(IDatabaseService db) : ISeguimientoRepository
         return await _db.GetRow<Seguimiento>(@"
             SELECT 
                 id,
+                proyecto,
                 acuerdos,
                 resultados,
                 observaciones,
+                mejoras,
                 evento_id,
                 estatus_id
             FROM P_Seguimiento 
@@ -167,38 +166,44 @@ public class SeguimientoRepository(IDatabaseService db) : ISeguimientoRepository
                 WHERE evento_id=@eventoId", Params, false);
     }
 
-    public async Task<TransactionEN> Insert(Seguimiento seguimiento)
+    public override async Task<TransactionEN> Insert(Seguimiento seguimiento)
     {
         var Params = new Dictionary<string, object>
         {
             { "@acuerdos", seguimiento.Acuerdos },
             { "@resultados", seguimiento.Resultados },
+            { "@proyecto", seguimiento.Proyecto },
             { "@observaciones", seguimiento.Observaciones },
+            { "@mejoras", seguimiento.Mejoras },
             { "@evento_id", seguimiento.Evento_id },
-            { "@estatus_id", 1 }
+            { "@estatus_id", seguimiento.Estatus_id }
         };
         return await _db.ExecuteIUD(@"
-            INSERT INTO P_Seguimiento (acuerdos, resultados, observaciones, evento_id, estatus_id)
-            VALUES (@acuerdos, @resultados, @observaciones, @evento_id, @estatus_id);
+            INSERT INTO P_Seguimiento (proyecto, acuerdos, resultados, observaciones, mejoras, evento_id, estatus_id)
+            VALUES (@proyecto, @acuerdos, @resultados, @observaciones, @mejoras, @evento_id, @estatus_id);
             SELECT SCOPE_IDENTITY();", Params, true, false);
 
     }
 
-    public async Task<TransactionEN> Update(Seguimiento seguimiento)
+    public override async Task<TransactionEN> Update(Seguimiento seguimiento)
     {
         var Params = new Dictionary<string, object>
         {
             { "@id", seguimiento.Id },
+            { "@proyecto", seguimiento.Proyecto },
             { "@acuerdos", seguimiento.Acuerdos },
             { "@resultados", seguimiento.Resultados },
             { "@observaciones", seguimiento.Observaciones },
+            { "@mejoras", seguimiento.Mejoras },
             { "@estatus_id", seguimiento.Estatus_id }
         };
         return await _db.ExecuteIUD(@"
             UPDATE P_Seguimiento
-            SET acuerdos = @acuerdos,
+            SET proyecto = @proyecto,
+                acuerdos = @acuerdos,
                 resultados = @resultados,
-                observaciones = @observaciones,                
+                observaciones = @observaciones,
+                mejoras = @mejoras,
                 estatus_id = @estatus_id
             WHERE id = @id;", Params, true, false);
     }
@@ -209,7 +214,7 @@ public class SeguimientoRepository(IDatabaseService db) : ISeguimientoRepository
         {
             { "@idSeguimiento", seguimientoId },
         };
-        
+
         return await _db.ExecuteIUD(@"DELETE FROM R_SeguimientoTipoApoyo WHERE seguimiento_id = @idSeguimiento", Params, false, false);
     }
 
@@ -219,7 +224,7 @@ public class SeguimientoRepository(IDatabaseService db) : ISeguimientoRepository
         {
             { "@idSeguimiento", seguimientoId },
         };
-        
+
         return await _db.ExecuteIUD(@"DELETE FROM R_SeguimientoTipoPersona WHERE seguimiento_id = @idSeguimiento", Params, false, false);
     }
 
@@ -249,7 +254,7 @@ public class SeguimientoRepository(IDatabaseService db) : ISeguimientoRepository
             { "@seguimiento_id", seguimientoTipoPersona.SeguimientoId },
             { "@tipopersona_id", seguimientoTipoPersona.TipoPersonaId }
         };
-        
+
         return await _db.ExecuteIUD(@"
             INSERT INTO R_SeguimientoTipoPersona (seguimiento_id, tipopersona_id)
             VALUES (@seguimiento_id, @tipopersona_id);
