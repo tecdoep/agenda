@@ -28,11 +28,13 @@ export default function Auth() {
     console.log("baseurl:", import.meta.env.VITE_API_BASE_URL);
     e.preventDefault();
     setLoading(true);
+    debugger;
     try {
       const loginReponse = await agendaApi.post("/User/login", {
         usuario,
         password,
       });
+
       saveToken(loginReponse.data);
       update(getClaims());
       setLoading(false);

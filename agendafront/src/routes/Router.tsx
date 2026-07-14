@@ -3,6 +3,7 @@ import Layout from "@/components/Layout";
 import { LazyRoute } from "@/components/LazyRoute";
 import ApoyosPage from "@/pages/catalogos/ApoyosPage";
 import PersonasPage from "@/pages/catalogos/PersonasPage";
+import ReporteSeguimiento from "@/pages/Reportes/ReporteSeguimiento";
 import SeguimientoEventoPage from "@/pages/SeguimientoEventoPage";
 
 import ProtectedRoutes from "@/security/ProtectedRoutes";
@@ -133,6 +134,16 @@ const Router = [
               <LazyRoute>
                 <RoleGuard allowedRoles={["admin"]}>
                   <PersonasPage />
+                </RoleGuard>
+              </LazyRoute>
+            ),
+          },
+          {
+            path: "reportes/segumiento",
+            element: (
+              <LazyRoute>
+                <RoleGuard allowedRoles={["admin", "capturista"]}>
+                  <ReporteSeguimiento />
                 </RoleGuard>
               </LazyRoute>
             ),

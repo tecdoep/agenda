@@ -1,5 +1,4 @@
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+
 import { type Event, TIPOEVENTO } from "@/types/EventoModel";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
@@ -7,7 +6,7 @@ import {
   Clock,
   FileSpreadsheet,
   MapPin,
-  RefreshCcw,
+  
   UserIcon,
 } from "lucide-react";
 
@@ -21,28 +20,21 @@ interface EventCardProps {
 }
 
 export default function EventCard({
-  event,
-  isSelected,
-  onSelect,
-  onEdit,
-  onStatusChange,
+  event,    
+  onEdit,  
   getStatusColor,
 }: EventCardProps) {
-  const handleCheckboxChange = (checked: boolean | "indeterminate") => {
-    if (typeof checked === "boolean") {
-      onSelect(event.idEvento!, checked);
-    }
-  };
+  
 
   return (
     <div className="flex items-center gap-1">
-      {event.tipoEvento !== TIPOEVENTO.compartido && (
+      {/*event.tipoEvento !== TIPOEVENTO.compartido && (
         <Checkbox
           checked={isSelected}
           onCheckedChange={handleCheckboxChange}
           className="shrink-0"
         />
-      )}
+      )*/}
 
       <div
         onClick={() => onEdit(event.idEvento!)}
@@ -102,7 +94,7 @@ export default function EventCard({
         </div>
       </div>
 
-      {event.tipoEvento !== TIPOEVENTO.compartido && (
+      {/*event.tipoEvento !== TIPOEVENTO.compartido && (
         <Button
           variant="ghost"
           size="sm"
@@ -115,7 +107,7 @@ export default function EventCard({
         >
           <RefreshCcw className="h-4 w-4" />
         </Button>
-      )}
+      )*/}
     </div>
   );
 }

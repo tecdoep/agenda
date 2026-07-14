@@ -25,6 +25,8 @@ import {
   LogOut,
   Menu,
   Search,
+  Sheet,
+  TrendingUp,
   User,
   Users,
 } from "lucide-react";
@@ -52,6 +54,14 @@ const baseNavItems: NavItem[] = [
   { title: "Buscar", url: "/search", icon: Search },
   { title: "Mi Pérfil", url: "/profile", icon: User },
   { title: "Seguimientos", url: "/seguimientos", icon: Handshake },
+  {
+    title: "Reportes",
+    url: "",
+    icon: TrendingUp,
+    children: [
+      { title: "Seguimiento", url: "/reportes/segumiento", icon: Sheet },
+    ],
+  },
 ];
 
 const seguimientoNavItems: NavItem[] = [

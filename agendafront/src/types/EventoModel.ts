@@ -88,5 +88,20 @@ interface TipoPersona {
   nombre: string;
 }
 
+interface SeguimientoData {
+  idEvento: number;
+  evento: string;
+  fecha: string;
+  asignado: string;
+  estatus: string;
+  municipio: string;
+}
+
 export { TIPOEVENTO };
-export type { Event, SeguimientoApoyo, TipoApoyo, TipoPersona };
+export type {
+  Event,
+  SeguimientoApoyo,
+  SeguimientoData,
+  TipoApoyo,
+  TipoPersona,
+};
