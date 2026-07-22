@@ -1,9 +1,6 @@
 ﻿using Agenda.Core.Dtos.Evento;
 using Agenda.Core.Dtos.Reporte;
-using Agenda.Core.Interfaces.Repository;
 using Agenda.Core.Interfaces.Service;
-using Agenda.Db.Repositories;
-using DocumentFormat.OpenXml.Spreadsheet;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
@@ -16,10 +13,10 @@ namespace Agenda.Controllers;
 public class SeguimientosController(
     ILogger<EventosController> logger,
     IOutputCacheStore outputCacheStore,
-    IEventoService eventoService    
+    IEventoService eventoService
 ) : ControllerBase
 {
-    private readonly IEventoService _eventoService = eventoService;    
+    private readonly IEventoService _eventoService = eventoService;
 
 
     ILogger<EventosController> _logger = logger;
@@ -45,7 +42,7 @@ public class SeguimientosController(
 
     }
     [HttpPost("asignados")]
-    public async Task<ActionResult> GetSeguimientoAsignados([FromBody] ReportRequest req)
+    public async Task<ActionResult> GetSeguimientoAsignados([FromBody] ReportSeguimientoRequest req)
     {
         var idUserAuth = User.FindFirst("id")?.Value;
 
@@ -54,7 +51,7 @@ public class SeguimientosController(
             _logger.LogInformation("No se pudo obtener el id del usuario autenticado.");
             return Unauthorized();
         }
-        var eventos = await _eventoService.GetFilteredSeguimiento(idUserAuth, req);        
+        var eventos = await _eventoService.GetFilteredSeguimiento(idUserAuth, req);
 
         return Ok(eventos);
     }

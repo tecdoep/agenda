@@ -6,7 +6,7 @@ namespace Agenda.Db.Repositories;
 
 public class EventoRepository(IDatabaseService db) : IEventoRepository
 {
-    private readonly IDatabaseService _db = db;    
+    private readonly IDatabaseService _db = db;
 
     public async Task<IEnumerable<Evento>> GetAll(string userId)
     {
@@ -208,7 +208,7 @@ public class EventoRepository(IDatabaseService db) : IEventoRepository
         from TB_EVENTO     
         where idFunSeguimiento in(select funcionario_id from R_FuncionarioUsuario where user_id=@idUserAuth)
         order by fecha desc", Params, false);
-    }    
+    }
 
     public async Task<TransactionEN> Insert(Evento evento)
     {
@@ -283,7 +283,7 @@ public class EventoRepository(IDatabaseService db) : IEventoRepository
             observaciones=@observaciones,
             acuerdos=@acuerdos,
             instruccion=@instruccion
-            where id_evento=@id", Params, true, false);        
+            where id_evento=@id", Params, true, false);
     }
 
     public async Task<TransactionEN> Delete(int idEvento)
@@ -305,34 +305,37 @@ public class EventoRepository(IDatabaseService db) : IEventoRepository
         string? search = null,
         DateTime? from = null,
         DateTime? to = null,
-        bool? isFunSeguimiento = false,
         int? page = null,
-        int? pageSize = null
+        int? pageSize = null,
+        bool? isFunSeguimiento = false,
+        int[]? idsEstatusSeguimientos = null,
+        int[]? idsFunSeguimiento = null
     )
     {
         var sb = new System.Text.StringBuilder();
         sb.Append(@"
-         select id_evento,
-        nombre_evento,
-        fecha,
-        fin,
-        lugar,
-        nombre_contacto,
-        tel_contacto,
-        no_asistentes,
-        idEstado,
-        idMpio,
-        idLocalidad,    
-        idEstatus,
-        funcionario as funcionario_id,
-        idFunSeguimiento,
-        tel_funcionario,
-        tipo_vestimenta,
-        observaciones,
-        acuerdos,
+        select 
+        TB_EVENTO.id_evento,
+        TB_EVENTO.nombre_evento,
+        TB_EVENTO.fecha,
+        TB_EVENTO.fin,
+        TB_EVENTO.lugar,
+        TB_EVENTO.nombre_contacto,
+        TB_EVENTO.tel_contacto,
+        TB_EVENTO.no_asistentes,
+        TB_EVENTO.idEstado,
+        TB_EVENTO.idMpio,
+        TB_EVENTO.idLocalidad,    
+        TB_EVENTO.idEstatus,
+        TB_EVENTO.funcionario as funcionario_id,
+        TB_EVENTO.idFunSeguimiento,
+        TB_EVENTO.tel_funcionario,
+        TB_EVENTO.tipo_vestimenta,
+        TB_EVENTO.observaciones,
+        TB_EVENTO.acuerdos,
         'propietario' as tipoevento,
-        instruccion
-        from TB_EVENTO      
+        TB_EVENTO.instruccion
+        from TB_EVENTO  
     ");
 
         var where = new List<string>();
@@ -382,8 +385,65 @@ public class EventoRepository(IDatabaseService db) : IEventoRepository
             parameters.Add("@search", $"%{search}%");
         }
 
-        if (isFunSeguimiento == true) {
-            where.Add("TB_EVENTO.idFunSeguimiento is not null");            
+        if (isFunSeguimiento == true)
+        {
+            //sb.Append("left join P_Seguimiento on TB_EVENTO.id_evento = P_Seguimiento.evento_id ");
+            where.Add("TB_EVENTO.idFunSeguimiento<>0");
+            if (idsEstatusSeguimientos != null && idsEstatusSeguimientos.Length > 0)
+            {
+                var condiciones = new List<string>();
+                var contieneSinSeguimiento = idsEstatusSeguimientos.Contains(1);
+                var estatusSeguimiento = idsEstatusSeguimientos.Where(x => x != 1).ToList();
+                condiciones.Add("(");
+                if (contieneSinSeguimiento)
+                {
+                    condiciones.Add(@"
+                        NOT EXISTS (
+                            SELECT 1
+                            FROM P_Seguimiento ps
+                            WHERE ps.evento_id = TB_EVENTO.id_evento
+                        )");
+                }
+                if (estatusSeguimiento.Any())
+                {
+                    condiciones.Add($@" {(contieneSinSeguimiento ? "OR" : "")}
+                    EXISTS (
+                        SELECT 1
+                        FROM P_Seguimiento ps
+                        WHERE ps.evento_id = TB_EVENTO.id_evento
+                          AND ps.estatus_id IN ({string.Join(",", estatusSeguimiento)})
+                    )");
+                }
+                condiciones.Add(")");
+                where.Add(string.Join(" ", condiciones));
+            }
+
+
+            /*if (idsEstatusSeguimientos != null && idsEstatusSeguimientos.Length > 0)
+            {
+                var placeholders = new List<string>();
+                for (int i = 0; i < idsEstatusSeguimientos.Length; i++)
+                {
+                    var name = $"@idEstatusSeguimiento{i}";
+                    parameters[name] = idsEstatusSeguimientos[i];
+                    placeholders.Add(name);
+                }
+                sb.Append($" AND P_Seguimiento.estatus_id IN ({string.Join(",", placeholders)})");
+            }   
+            */
+
+            if (idsFunSeguimiento != null && idsFunSeguimiento.Length > 0)
+            {
+                var placeholders = new List<string>();
+                for (int i = 0; i < idsFunSeguimiento.Length; i++)
+                {
+                    var name = $"@idFunSeguimiento{i}";
+                    parameters[name] = idsFunSeguimiento[i];
+                    placeholders.Add(name);
+                }
+                where.Add($"TB_EVENTO.idFunSeguimiento IN ({string.Join(",", placeholders)})");
+            }
+
         }
 
         where.Add("TB_EVENTO.funcionario IN (SELECT funcionario_id FROM R_FuncionarioUsuario WHERE user_id = @idUserAuth)");
@@ -405,6 +465,8 @@ public class EventoRepository(IDatabaseService db) : IEventoRepository
 
         return await _db.GetRowsObject<Evento>(sb.ToString(), parameters, false);
     }
+
+
 
     public async Task<TransactionEN> UpdateEstatus(int idEvento, int idEstatus)
     {

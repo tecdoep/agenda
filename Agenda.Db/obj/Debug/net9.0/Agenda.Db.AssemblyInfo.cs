@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Agenda.Db")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+2596bdfaf206a6023235baccabb83f1704df9f03")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+3ea9aa5382bce347284cfa4d23ab6f66684f41f7")]
 [assembly: System.Reflection.AssemblyProductAttribute("Agenda.Db")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Agenda.Db")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

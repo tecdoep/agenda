@@ -1,6 +1,10 @@
 export type FormatoReporte = "Word" | "Excel" | "PDF";
 export type Dia = "Hoy" | "Mañana" | "Pasado Mañana";
-import { type Event } from "../../../types/EventoModel";
+import {
+  type Event,
+  type EventSeg,
+  type EventSeguimiento,
+} from "../../../types/EventoModel";
 
 export interface EventStats {
   total: number;
@@ -16,8 +20,14 @@ export interface EventData {
   stats: EventStats;
 }
 
+export interface EventSeguimientoDataSeg {
+  asiganados: EventSeg[];
+  proceso: EventSeg[];
+  finalizados: EventSeg[];
+}
+
 export interface EventSeguimientoData {
-  asiganados: Event[];
-  proceso: Event[];
-  finalizados: Event[];
+  asiganados: EventSeguimiento[];
+  proceso: EventSeguimiento[];
+  finalizados: EventSeguimiento[];
 }

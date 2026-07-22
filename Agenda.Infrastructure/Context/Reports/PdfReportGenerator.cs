@@ -27,4 +27,9 @@ public class PdfReportGenerator(IConfiguration configuration) : IReportGenerator
         pdfBuilder.CreateSeguimientoReport(memoryStream, seguimientoDto);
         return memoryStream.ToArray();
     }
+
+    public Task<byte[]> GenerateConcentratedSeguimientoReport(EventoConSeguimientosDto[] seguimientoDto, CancellationToken ct = default)
+    {
+        throw new NotImplementedException();
+    }
 }

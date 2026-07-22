@@ -74,11 +74,12 @@ public static class EventoExtensions
             IdMunicipio = evento.idMpio,
             NombreMunicipio = evento.Municipio?.municipio ?? string.Empty,
             IdLocalidad = evento.idLocalidad,
-            IdEstatus=evento.idEstatus,
-            Estatus=evento.Estatus?.Nombre ?? string.Empty,
+            IdEstatus = evento.idEstatus,
+            Estatus = evento.Estatus?.Nombre ?? string.Empty,
             NombreLocalidad = evento.idLocalidad.ToString() ?? string.Empty,
             IdFuncionario = evento.funcionario_id,
-            IdFunSeguimiento=evento.idFunSeguimiento,
+            IdFunSeguimiento = evento.idFunSeguimiento,
+            NombreFuncionarioSeguimiento = evento.FuncionarioSeguimiento?.NombreFuncionario ?? string.Empty,
             NombreFuncionario = evento.Funcionario?.NombreFuncionario ?? string.Empty,
             TelFuncionario = evento.tel_funcionario,
             IdTipoVestimenta = evento.tipo_vestimenta,
@@ -86,9 +87,9 @@ public static class EventoExtensions
             Acuerdos = evento.acuerdos,
             Color = evento.color,
             Dia = evento.Dia,
-            TipoEvento=evento.TipoEvento,
-            CompatidoId=evento.CompartidoId,
-            CompartidoNombre=evento.CompartidoNombre,
+            TipoEvento = evento.TipoEvento,
+            CompatidoId = evento.CompartidoId,
+            CompartidoNombre = evento.CompartidoNombre,
             Instruccion = evento.Instruccion,
             FuncionariosGestion = [.. evento.EventosGestion.Select(eg => new FuncionarioGestionDto
             {
@@ -98,7 +99,7 @@ public static class EventoExtensions
             FuncionariosCompartidos = [.. evento.EventoFuncionarios.Select(fc => new EventoFuncionarioDto
             {
                 Id = fc.Id,
-                IdFuncionario = fc.IdFuncionario,                
+                IdFuncionario = fc.IdFuncionario,
             })]
         };
     }
@@ -164,6 +165,22 @@ public static class EventoExtensions
             Instruccion = evento.Instruccion,
             IdEstatusSeguimiento = estatusSeguimiento?.Id ?? estatusDefault?.Id ?? 1,
             NombreEstatusSeguimiento = estatusSeguimiento?.Nombre ?? estatusDefault?.Nombre ?? "Pendiente"
+        };
+    }
+
+    public static EventoSeguiminentoDto ToEventoSeguiminentoDto(this Evento evento, Estatus? estatusSeguimiento = null, Estatus? estatusDefault = null)
+    {
+        return new EventoSeguiminentoDto
+        {
+            IdEvento = evento.id_evento,
+            NombreEvento = evento.nombre_evento,
+            Fecha = evento.fecha,
+            Fin = evento.fin,
+            Lugar = evento.lugar,
+            IdEstatusSeguimiento = estatusSeguimiento?.Id ?? estatusDefault?.Id ?? 1,
+            NombreEstatusSeguimiento = estatusSeguimiento?.Nombre ?? estatusDefault?.Nombre ?? "Pendiente",
+            FuncionarioResponsable = evento.FuncionarioSeguimiento?.NombreFuncionario ?? string.Empty,
+            Municipio = evento.Municipio?.municipio ?? string.Empty
         };
     }
 }

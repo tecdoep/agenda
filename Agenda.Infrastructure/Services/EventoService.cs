@@ -274,21 +274,17 @@ public class EventoService(
         return new TransactionEN { Message = "Estatus Actualizado con éxito", Success = true, Id = 0 };
     }
 
-    public async Task<IEnumerable<EventoConEstatusSeguimientosDto>> GetFilteredSeguimiento(string userId, ReportRequest req)
+    public async Task<IEnumerable<EventoSeguiminentoDto>> GetFilteredSeguimiento(string userId, ReportSeguimientoRequest req)
     {
-        var eventos = await _repositoryManager.EventoRepository.GetFiltered(userId, req.IdEstado, req.IdMpio, req.IdLocalidad, req.Search, req.From, req.To, false, req.Page, req.PageSize);
-        var eventosConRelaciones = new List<EventoConEstatusSeguimientosDto>();
+        var eventos = await _repositoryManager.EventoRepository.GetFiltered(userId, req.IdEstado, req.IdsMunicipios, null, req.Search, req.Finicio, req.Ffin, null, null, true,req.IdsEstatusSeguimientos,req.Funcionario);
+        var eventosConRelaciones = new List<EventoSeguiminentoDto>();
         var estatusDefault = await _repositoryManager.EstatusRepository.GetById(1);
         await _relationshipLoader.LoadRelationshipsBatchAsync([.. eventos]);
 
         foreach (var evento in eventos)
         {
-            var estatusSeguimiento = await _relationshipLoader.LoadEstatusSeguimientoAsync(evento.id_evento);
-            var eventoConEstatus = evento.ToEventoConEstatusSeguimientosDto(
-                estatusSeguimiento,
-                estatusDefault);
-
-            eventosConRelaciones.Add(eventoConEstatus);
+            var estatusSeguimiento = await _relationshipLoader.LoadEstatusSeguimientoAsync(evento.id_evento);                       
+            eventosConRelaciones.Add(evento.ToEventoSeguiminentoDto(estatusSeguimiento, estatusDefault));
         }
 
         return eventosConRelaciones;

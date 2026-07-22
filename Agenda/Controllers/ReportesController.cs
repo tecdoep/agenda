@@ -53,4 +53,21 @@ public class ReportesController(IReportService reportService, ISeguimientoServic
         return File(content, contentType, fileName, enableRangeProcessing: false);
     }
 
+    [HttpPost("concentrado/seguimientos")]
+    public async Task<IActionResult> GenerarReporteSeguimientos([FromBody] ReportSeguimientoRequest req, CancellationToken ct)
+    {
+        var idUserAuth = User.FindFirst("id")?.Value;
+
+        if (idUserAuth == null)
+        {
+            _logger.LogWarning("No se pudo obtener el id del usuario autenticado");
+            return Unauthorized();
+        }
+
+        var (content, contentType, fileName) = await _reportService.GenerateReportSeguimientosAsync(idUserAuth, req, ReportFormat.Excel, ct);
+
+        Response.Headers.ContentDisposition = $"attachment; filename=\"{fileName}\"";
+        return File(content, contentType, fileName, enableRangeProcessing: false);
+    }
+
 }
