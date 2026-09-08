@@ -239,7 +239,7 @@ public class SeguimientoRepository(IDatabaseService db) : BaseRepository<Seguimi
             { "@otros", seguimientoTipoApoyo.Otros },
             { "@total_apoyos", seguimientoTipoApoyo.Total_apoyos }
         };
-        // ✅ useTransaction = false - No abre transacción individual
+
         return await _db.ExecuteIUD(@"
             INSERT INTO R_SeguimientoTipoApoyo (seguimiento_id, tipoapoyo_id, hombres, mujeres, otros, total_apoyos)
             VALUES (@seguimiento_id, @tipoapoyo_id, @hombres, @mujeres, @otros, @total_apoyos);
@@ -260,4 +260,5 @@ public class SeguimientoRepository(IDatabaseService db) : BaseRepository<Seguimi
             VALUES (@seguimiento_id, @tipopersona_id);
             SELECT SCOPE_IDENTITY();", Params, true, false);
     }
+   
 }

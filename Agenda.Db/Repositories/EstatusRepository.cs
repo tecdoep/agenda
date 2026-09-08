@@ -6,7 +6,8 @@ namespace Agenda.Db.Repositories;
 
 public class EstatusRepository(IDatabaseService db) : BaseRepository<Estatus>
 {
-    private readonly IDatabaseService _db = db;
+    private readonly IDatabaseService _db = db;   
+    
     public override async Task<IEnumerable<Estatus>> GetAll()
     {
         return await _db.GetRowsObject<Estatus>("select id,nombre from C_Estatus", null, false);
@@ -20,6 +21,7 @@ public class EstatusRepository(IDatabaseService db) : BaseRepository<Estatus>
 
         return _db.GetRow<Estatus>("select id,nombre from C_Estatus where id=@id", Params, false);
     }
+
     public override async Task<IEnumerable<Estatus>> GetByIdsAsync(IEnumerable<int> ids)
     {
         var idList = ids.ToList();
@@ -34,6 +36,6 @@ public class EstatusRepository(IDatabaseService db) : BaseRepository<Estatus>
         }
         var sql = @$"select id,nombre from C_Estatus where id IN ({string.Join(",", placeholders)})";
 
-        return await _db.GetRowsObject<Estatus>(sql, parameters, false);       
+        return await _db.GetRowsObject<Estatus>(sql, parameters, false);
     }
 }

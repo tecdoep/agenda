@@ -28,7 +28,7 @@ public class TipoPersonaRepository(IDatabaseService db) : BaseRepository<TipoPer
             { "@userid_created_at", tipoPersona.Userid_created_at }
         };
 
-        return await _db.ExecuteIUD("insert into C_TipoPersona (nombre, userid_created_at) values (@nombre, @userid_created_at)", Params,false,false);
+        return await _db.ExecuteIUD("insert into C_TipoPersona (nombre, userid_created_at) values (@nombre, @userid_created_at)", Params, false, false);
     }
 
     public override async Task<TransactionEN> Update(TipoPersona tipoPersona)
@@ -40,7 +40,7 @@ public class TipoPersonaRepository(IDatabaseService db) : BaseRepository<TipoPer
             { "@userid_updated_at", tipoPersona.Userid_updated_at }
         };
 
-        return await _db.ExecuteIUD("update C_TipoPersona set nombre=@nombre, userid_updated_at=@userid_updated_at where id=@id", Params,false,false);
+        return await _db.ExecuteIUD("update C_TipoPersona set nombre=@nombre, userid_updated_at=@userid_updated_at where id=@id", Params, false, false);
     }
 
     public override async Task<TransactionEN> Delete(int id)
@@ -50,6 +50,6 @@ public class TipoPersonaRepository(IDatabaseService db) : BaseRepository<TipoPer
             { "@id", id },
         };
 
-        return await _db.ExecuteIUD("delete from C_TipoPersona where id=@id", Params,false,false);
+        return await _db.ExecuteIUD("delete from C_TipoPersona where id=@id", Params, false, false);
     }
 }
