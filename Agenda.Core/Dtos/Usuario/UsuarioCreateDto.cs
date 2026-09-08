@@ -28,6 +28,10 @@ public class UsuarioCreateDto
 
     public bool Activo { get; set; } = true;
 
-    // ✅ Lista de IDs de funcionarios (tipo correcto)
-    public List<int> FuncionariosIds { get; set; } = new();
+    // Lista de IDs de funcionarios (tipo correcto)
+    public List<int> FuncionariosIds { get; set; } = [];
+    // Ids de roles a registrar para el usuario
+    public List<int> RolesIds { get; set; } = [];
+
+    
 }

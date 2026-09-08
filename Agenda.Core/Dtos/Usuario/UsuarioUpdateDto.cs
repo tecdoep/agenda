@@ -31,6 +31,8 @@ public class UsuarioUpdateDto
 
     public bool Activo { get; set; }
 
-    // ✅ Lista de IDs de funcionarios
-    public List<int> FuncionariosIds { get; set; } = new();
+    // Lista de IDs de funcionarios
+    public List<int> FuncionariosIds { get; set; } = [];
+    public List<int> RolesIds { get; set; } = [];
+
 }
