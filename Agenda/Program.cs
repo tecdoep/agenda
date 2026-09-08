@@ -8,7 +8,9 @@ using Agenda.Db.Repositories;
 using Agenda.Infrastructure.BackgroundServices;
 using Agenda.Infrastructure.Context.Reports;
 using Agenda.Infrastructure.Services;
+using Agenda.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
@@ -63,13 +65,13 @@ builder.Services.AddHostedService<EmailSenderHostedService>();
 
 // Servicio de notificaciones de eventos
 builder.Services.AddScoped<IEventoNotificationService, EventoNotificationService>();
-
+builder.Services.AddMemoryCache();
 builder.Services.AddControllers();
 
 builder.Services.AddScoped<IRepository<TipoApoyo>, TipoApoyoRepository>();
 builder.Services.AddScoped<IRepository<TipoPersona>, TipoPersonaRepository>();
 builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
-builder.Services.AddScoped<IRepository<Estado>, EstadoRepository>();
+builder.Services.AddScoped<IEstadoRepository, EstadoRepository>();
 builder.Services.AddScoped<IRepository<Municipio>, MunicipioRepository>();
 builder.Services.AddScoped<IRepository<Localidad>, LocalidadRepository>();
 builder.Services.AddScoped<IEventoRepository, EventoRepository>();
@@ -81,6 +83,8 @@ builder.Services.AddScoped<IUsuarioFuncionarioRepository, UsuarioFuncionarioRepo
 builder.Services.AddScoped<IEventoGestionRepository, EventoGestionRepository>();
 builder.Services.AddScoped<IRepository<Estatus>, EstatusRepository>();
 builder.Services.AddScoped<IEventosSharedRepository, EventosSharedRepository>();
+builder.Services.AddScoped<IRolRepository, RolRepository>();
+builder.Services.AddScoped<IPermisoRepository, PermisoRepository>();
 builder.Services.AddSingleton<WordReportGenerator>();
 builder.Services.AddSingleton<ExcelReportGenerator>();
 builder.Services.AddSingleton<PdfReportGenerator>();
@@ -159,7 +163,7 @@ builder.Services.AddSwaggerGen(option =>
                     Id="Bearer"
                 }
             },
-            new string[]{}
+            Array.Empty<string>()
         }
     });
 });
@@ -194,6 +198,9 @@ builder.Services.AddCors(options =>
 
 
 
+builder.Services.AddScoped<IPermisoCacheService, PermisoCacheService>();
+builder.Services.AddScoped<IAuthorizationHandler, PermisoAuthorizationHandler>();
+builder.Services.AddSingleton<IAuthorizationPolicyProvider, PermisoPolicyProvider>();
 var app = builder.Build();
 
 //app.UseStaticFiles();
@@ -237,9 +244,9 @@ app.UseExceptionHandler(appError =>
 app.UseSwagger();
 app.UseSwaggerUI(options =>
 {
-    options.SwaggerEndpoint("/agenda_prod/swagger/v1/swagger.json", "v1");
+    //options.SwaggerEndpoint("/agenda_prod/swagger/v1/swagger.json", "v1");
     //options.SwaggerEndpoint("/agenda_backend/swagger/v1/swagger.json", "v1");
-    //options.SwaggerEndpoint("/swagger/v1/swagger.json", "v1");
+    options.SwaggerEndpoint("/swagger/v1/swagger.json", "v1");
     options.ConfigObject.Filter = "true";
 });
 //}
