@@ -1,6 +1,7 @@
 using Agenda.Core.Dtos.Seguimiento;
 using Agenda.Core.Interfaces.Service;
 using Agenda.Core.Models;
+using Agenda.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
@@ -18,6 +19,7 @@ public class SeguimientoController(ISeguimientoService seguimientoService, ILogg
 
     [HttpGet]
     [OutputCache(Tags = [_cacheTag])]
+    [HasPermission("Form.Seguimiento.Evento")]
     public async Task<ActionResult<EventoConSeguimientosDto>> GetByEvento(int eventoId)
     {
         var idUserAuth = User.FindFirst("id")?.Value;
@@ -39,6 +41,7 @@ public class SeguimientoController(ISeguimientoService seguimientoService, ILogg
     }
 
     [HttpGet("{id:int}")]
+    [HasPermission("Form.Seguimiento.Detail")]
     public async Task<ActionResult<Seguimiento>> GetById(int eventoId, int id)
     {
         var idUserAuth = User.FindFirst("id")?.Value;
@@ -60,6 +63,7 @@ public class SeguimientoController(ISeguimientoService seguimientoService, ILogg
     }
 
     [HttpPost]
+    [HasPermission("Form.Seguimiento.Create")]
     public async Task<ActionResult<EventoConSeguimientosDto>> Create(int eventoId, [FromForm] SeguimientoCreateDto seguimientoDto)
     {
         var idUserAuth = User.FindFirst("id")?.Value;
@@ -82,6 +86,7 @@ public class SeguimientoController(ISeguimientoService seguimientoService, ILogg
     }
 
     [HttpPut("{idseguimiento:int}")]
+    [HasPermission("Form.Seguimiento.Update")]
     public async Task<ActionResult<EventoConSeguimientosDto>> Update(int eventoId, int idseguimiento, [FromForm] SeguimientoUpdateDto seguimientoDto)
     {
         var idUserAuth = User.FindFirst("id")?.Value;
@@ -106,6 +111,7 @@ public class SeguimientoController(ISeguimientoService seguimientoService, ILogg
     }
 
     [HttpGet("uploads/{idSeguimiento}/{namefile}")]
+    [HasPermission("Form.Seguimiento.Uploads")]
     public async Task<IActionResult> GetUploadFile(int idSeguimiento, string namefile)
     {
         var idUserAuth = User.FindFirst("id")?.Value;

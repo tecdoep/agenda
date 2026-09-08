@@ -1,6 +1,7 @@
 ﻿using Agenda.Core.Dtos.Estatus;
 using Agenda.Core.Interfaces.Repository;
 using Agenda.Core.Models;
+using Agenda.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
@@ -19,6 +20,7 @@ public class TipoApoyoController(IDbRepositoryManager repositoryManager, ILogger
 
     [HttpGet]
     [OutputCache(Tags = [_cacheTag])]
+    [HasPermission("Form.TipoApoyo.List")]
     public async Task<ActionResult<IEnumerable<TipoApoyo>>> Index()
     {
         var list = await _repositoryManager.TipoApoyoRepository.GetAll();
@@ -27,6 +29,7 @@ public class TipoApoyoController(IDbRepositoryManager repositoryManager, ILogger
 
     [HttpPost]
     [OutputCache(Tags = [_cacheTag])]
+    [HasPermission("Form.TipoApoyo.Create")]
     public async Task<ActionResult<TransactionEN>> Create([FromBody] TipoApoyoUpdateDto tipoApoyo)
     {
         var idUserAuth = User.FindFirst("id")?.Value;
@@ -59,6 +62,7 @@ public class TipoApoyoController(IDbRepositoryManager repositoryManager, ILogger
 
     [HttpPut("{id:int}")]
     [OutputCache(Tags = [_cacheTag])]
+    [HasPermission("Form.TipoApoyo.Update")]
     public async Task<ActionResult<TransactionEN>> Update(int id, [FromBody] TipoApoyoUpdateDto tipoApoyo)
     {
         var idUserAuth = User.FindFirst("id")?.Value;
@@ -91,6 +95,7 @@ public class TipoApoyoController(IDbRepositoryManager repositoryManager, ILogger
 
     [HttpDelete("{id:int}")]
     [OutputCache(Tags = [_cacheTag])]
+    [HasPermission("Form.TipoApoyo.Delete")]
     public async Task<ActionResult<TransactionEN>> Delete(int id)
     {
         var idUserAuth = User.FindFirst("id")?.Value;

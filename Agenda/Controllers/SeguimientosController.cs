@@ -1,6 +1,7 @@
 ﻿using Agenda.Core.Dtos.Evento;
 using Agenda.Core.Dtos.Reporte;
 using Agenda.Core.Interfaces.Service;
+using Agenda.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
@@ -10,15 +11,9 @@ namespace Agenda.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class SeguimientosController(
-    ILogger<EventosController> logger,
-    IOutputCacheStore outputCacheStore,
-    IEventoService eventoService
-) : ControllerBase
+public class SeguimientosController(ILogger<EventosController> logger, IOutputCacheStore outputCacheStore, IEventoService eventoService) : ControllerBase
 {
     private readonly IEventoService _eventoService = eventoService;
-
-
     ILogger<EventosController> _logger = logger;
     IOutputCacheStore _outputCacheStore = outputCacheStore;
     private const string _cacheTag = "seguimientos";
@@ -26,6 +21,7 @@ public class SeguimientosController(
 
     [HttpGet]
     [OutputCache(Tags = [_cacheTag], PolicyName = "UserPolicy")]
+    [HasPermission("Form.Seguimientos")]
     public async Task<ActionResult<EventoConEstatusSeguimientosDto>> Index()
     {
         var idUserAuth = User.FindFirst("id")?.Value;
@@ -41,7 +37,9 @@ public class SeguimientosController(
         return Ok(eventos);
 
     }
+
     [HttpPost("asignados")]
+    [HasPermission("Form.Seguimientos.Asignados")]
     public async Task<ActionResult> GetSeguimientoAsignados([FromBody] ReportSeguimientoRequest req)
     {
         var idUserAuth = User.FindFirst("id")?.Value;
