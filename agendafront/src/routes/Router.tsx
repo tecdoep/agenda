@@ -112,7 +112,7 @@ const Router = [
             path: "users",
             element: (
               <LazyRoute>
-                <RoleGuard allowedRoles={["admin"]}>
+                <RoleGuard allowedRoles={["administrador"]}>
                   <Users />
                 </RoleGuard>
               </LazyRoute>
@@ -122,7 +122,7 @@ const Router = [
             path: "catalogo/apoyos",
             element: (
               <LazyRoute>
-                <RoleGuard allowedRoles={["admin"]}>
+                <RoleGuard allowedRoles={["administrador"]}>
                   <ApoyosPage />
                 </RoleGuard>
               </LazyRoute>
@@ -132,7 +132,7 @@ const Router = [
             path: "catalogo/personas",
             element: (
               <LazyRoute>
-                <RoleGuard allowedRoles={["admin"]}>
+                <RoleGuard allowedRoles={["administrador"]}>
                   <PersonasPage />
                 </RoleGuard>
               </LazyRoute>
@@ -142,7 +142,7 @@ const Router = [
             path: "reportes/segumiento",
             element: (
               <LazyRoute>
-                <RoleGuard allowedRoles={["admin", "capturista"]}>
+                <RoleGuard allowedRoles={["administrador", "capturista"]}>
                   <ReporteSeguimiento />
                 </RoleGuard>
               </LazyRoute>

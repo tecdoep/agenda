@@ -100,6 +100,12 @@ interface TipoPersona {
   nombre: string;
 }
 
+export interface Rol {
+  id: number;
+  nombre: string;
+  descripcion: string;
+}
+
 interface SeguimientoData {
   idEvento: number;
   evento: string;

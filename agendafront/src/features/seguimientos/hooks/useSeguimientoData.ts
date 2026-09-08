@@ -13,7 +13,7 @@ export function useSeguimientoData() {
   const {
     data: eventosSeguimientos,
     isLoading,
-    refetch,
+    refetch,    
   } = useQuery<EventSeg[]>({
     queryKey: ["seguimientos", userId],
     queryFn: async () => {

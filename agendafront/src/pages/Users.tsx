@@ -7,6 +7,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { UserDialog } from "@/components/UserDialog";
+import { useRoles } from "@/features/seguimientos/hooks/useRoles";
 import { useQuery } from "@tanstack/react-query";
 import { Building, Edit, Plus, Search, Shield, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -42,6 +43,9 @@ export default function Users() {
       return response.data;
     },
   });
+
+  const { rolData } = useRoles();
+  console.log(rolData);
   const [filteredUsers, setFilteredUsers] = useState<User[]>([]);
   const [searchText, setSearchText] = useState("");
   const [selectedUser, setSelectedUser] = useState<User>();
@@ -217,6 +221,7 @@ export default function Users() {
         onOpenChange={setIsDialogOpen}
         onSuccess={refetch}
         user={selectedUser}
+        roles={rolData}
       />
       <CustomAlertDialog
         open={isDeleteDialogOpen}

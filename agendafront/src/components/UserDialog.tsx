@@ -12,8 +12,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLocationData } from "@/hooks/useLocationData";
 import type { User } from "@/pages/Users";
+import type { Rol } from "@/types/EventoModel";
 import { zodResolver } from "@hookform/resolvers/zod";
-import type { AxiosError } from "axios";
 import { Loader, RefreshCcw, Save, UserIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -25,6 +25,7 @@ interface UserDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   user: User | undefined;
+  roles: Rol[] | undefined;
   onSuccess: () => void;
 }
 
@@ -87,6 +88,7 @@ export function UserDialog({
   open,
   onOpenChange,
   user,
+  roles,
   onSuccess,
 }: UserDialogProps) {
   const [showPasswordFields, setShowPasswordFields] = useState(false);
@@ -145,9 +147,15 @@ export function UserDialog({
       let resp;
       if (user?.id) {
         if (data.Contraseña === "") delete data.Contraseña;
-        resp = await agendaApi.put(`/User/${user.id}`, data);
+        resp = await agendaApi.put(`/User/${user.id}`, {
+          ...data,
+          rolesIds: [data.rol],
+        });
       } else {
-        resp = await agendaApi.post("/User/register", data);
+        resp = await agendaApi.post("/User/register", {
+          ...data,
+          rolesIds: [data.rol],
+        });
       }
       if (!resp.data.success) {
         toast.error("Ocurrio un error al guardar el usuario");
@@ -162,7 +170,7 @@ export function UserDialog({
           ? "Usuario actualizado exitosamente!"
           : "Usuario guardado exitosamente!",
       );
-    } catch (error: AxiosError | any) {
+    } catch (error: any) {
       setErrorServer(
         "Error al guardar el Usuario: " + error?.response?.data?.error,
       );
@@ -285,18 +293,18 @@ export function UserDialog({
                       control={control}
                       render={({ field }) => (
                         <div className=" flex flex-row gap-4  pb-3 ">
-                          {["Capturista", "Admin", "Seguimiento"].map((rol) => (
+                          {roles?.map((rol) => (
                             <button
-                              key={rol}
+                              key={rol.id}
                               type="button"
-                              onClick={() => field.onChange(rol)}
+                              onClick={() => field.onChange(rol.id.toString())}
                               className={` p-2 rounded-sm text-white transition-transform hover:scale-110 ${
-                                field.value === rol
+                                field.value === rol.id.toString()
                                   ? "border-foreground scale-110 bg-accent"
                                   : "border-transparent  bg-muted-foreground/50"
                               }`}
                             >
-                              {rol}
+                              {rol.nombre}
                             </button>
                           ))}
                         </div>
