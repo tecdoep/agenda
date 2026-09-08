@@ -4,7 +4,7 @@ namespace Agenda.Core.Interfaces.Repository;
 public interface IDbRepositoryManager
 {
     IUsuarioRepository UsuarioRepository { get; }
-    IRepository<Estado> EstadoRepository { get; }
+    IEstadoRepository EstadoRepository { get; }
     IRepository<Municipio> MunicipioRepository { get; }
     IRepository<Localidad> LocalidadRepository { get; }
     IEventoRepository EventoRepository { get; }
@@ -18,10 +18,11 @@ public interface IDbRepositoryManager
     IRepository<TipoPersona> TipoPersonaRepository { get; }
     IEventosSharedRepository EventoSharedRepository { get; }
     IFuncionariosGestionRepository FuncionariosGestionRepository { get; }
+    IRolRepository RolRepository { get; }
     /*
-    IRepository<Concepto> ConceptoRepository { get; }
-    IRepository<Discapacidad> DiscapacidadRepository { get; }
-    IRepository<Especialidad> EspecialidadRepository { get; }
+    IReadRepository<Concepto> ConceptoRepository { get; }
+    IReadRepository<Discapacidad> DiscapacidadRepository { get; }
+    IReadRepository<Especialidad> EspecialidadRepository { get; }
     */
     void Dispose();
 }

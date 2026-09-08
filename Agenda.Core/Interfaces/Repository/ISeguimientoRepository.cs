@@ -5,7 +5,7 @@ namespace Agenda.Core.Interfaces.Repository;
 /// <summary>
 /// Interfaz específica para operaciones de Seguimiento
 /// </summary>
-public interface ISeguimientoRepository : IRepository<Seguimiento>
+public interface ISeguimientoRepository : IReadRepository<Seguimiento>, IWriteRepository<Seguimiento>
 {
     /// <summary>
     /// Obtiene el seguimiento de un evento específico (sin relaciones cargadas)
