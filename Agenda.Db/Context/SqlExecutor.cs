@@ -1,4 +1,4 @@
-﻿using Agenda.Db.Interfaces.DB;
+using Agenda.Db.Interfaces.DB;
 using Microsoft.Data.SqlClient;
 using System.Data;
 
@@ -22,7 +22,7 @@ public class SqlExecutor(string connectionString) : ISqlExecutor
         }
 
         if (_transaction != null)
-            throw new InvalidOperationException("Ya existe una transacción activa");
+            throw new InvalidOperationException("Ya existe una transacci�n activa");
 
         _transaction = _connection.BeginTransaction();
     }
@@ -30,7 +30,7 @@ public class SqlExecutor(string connectionString) : ISqlExecutor
     public async Task CommitAsync()
     {
         if (_transaction == null)
-            throw new InvalidOperationException("No hay transacción activa");
+            throw new InvalidOperationException("No hay transacci�n activa");
 
         await _transaction.CommitAsync();
         _transaction.Dispose();
@@ -70,13 +70,26 @@ public class SqlExecutor(string connectionString) : ISqlExecutor
         {
             foreach (var item in parameters)
             {
-                command.Parameters.AddWithValue(item.Key, item.Value ?? DBNull.Value);
+                AddParameter(command, item.Key, item.Value);
             }            
         }
         
         return await command.ExecuteReaderAsync(transaction == null ? CommandBehavior.CloseConnection : CommandBehavior.Default);
 
     }
+    private static void AddParameter(SqlCommand command, string name, object? value)
+    {
+        if (value is SqlParameter sqlParameter)
+        {
+            sqlParameter.ParameterName = name;
+            command.Parameters.Add(sqlParameter);
+        }
+        else
+        {
+            command.Parameters.AddWithValue(name, value ?? DBNull.Value);
+        }
+    }
+
     public void Dispose()
     {
         _transaction?.Dispose();
@@ -120,7 +133,7 @@ public class SqlExecutor(string connectionString) : ISqlExecutor
             {
                 foreach (var item in parameters)
                 {
-                    command.Parameters.AddWithValue(item.Key, item.Value ?? DBNull.Value);
+                    AddParameter(command, item.Key, item.Value);
                 }
             }
 
@@ -171,7 +184,7 @@ public class SqlExecutor(string connectionString) : ISqlExecutor
             {
                 foreach (var item in parameters)
                 {
-                    command.Parameters.AddWithValue(item.Key, item.Value ?? DBNull.Value);
+                    AddParameter(command, item.Key, item.Value);
                 }
             }
             var result = await command.ExecuteScalarAsync();

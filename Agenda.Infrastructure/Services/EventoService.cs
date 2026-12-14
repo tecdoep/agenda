@@ -41,41 +41,29 @@ public class EventoService(
     }
     public async Task<IEnumerable<EventoConEstatusSeguimientosDto>> LoadByFunSeguimiento(string userId)
     {
-        var eventosConRelaciones = new List<EventoConEstatusSeguimientosDto>();
-        var eventsOwner = await _repositoryManager.EventoRepository.GetByFunSeguimiento(userId);
+        var eventsOwner = (await _repositoryManager.EventoRepository.GetByFunSeguimiento(userId)).ToList();
         var estatusDefault = await _repositoryManager.EstatusRepository.GetById(1);
-        await _relationshipLoader.LoadRelationshipsBatchAsync([.. eventsOwner]);
+        await _relationshipLoader.LoadRelationshipsBatchAsync(eventsOwner);
 
-        foreach (var evento in eventsOwner)
-        {
-            var estatusSeguimiento = await _relationshipLoader.LoadEstatusSeguimientoAsync(evento.id_evento);
-            var eventoConEstatus = evento.ToEventoConEstatusSeguimientosDto(
-                estatusSeguimiento,
-                estatusDefault);
+        var estatusPorEvento = await _repositoryManager.SeguimientoRepository
+            .GetEstatusByEventIdsAsync(eventsOwner.Select(e => e.id_evento));
 
-            eventosConRelaciones.Add(eventoConEstatus);
-        }
-
-        return eventosConRelaciones;
+        return [.. eventsOwner.Select(evento => evento.ToEventoConEstatusSeguimientosDto(
+            estatusPorEvento.GetValueOrDefault(evento.id_evento),
+            estatusDefault))];
     }
     public async Task<IEnumerable<EventoConEstatusSeguimientosDto>> LoadEventosSeguimientosAsignados(string userId)
     {
-        var eventosConRelaciones = new List<EventoConEstatusSeguimientosDto>();
-        var eventsOwner = await _repositoryManager.EventoRepository.GetByFunSeguimiento(userId);
+        var eventsOwner = (await _repositoryManager.EventoRepository.GetByFunSeguimiento(userId)).ToList();
         var estatusDefault = await _repositoryManager.EstatusRepository.GetById(1);
         //await _relationshipLoader.LoadRelationshipsBatchAsync([.. eventsOwner]);
 
-        foreach (var evento in eventsOwner)
-        {
-            var estatusSeguimiento = await _relationshipLoader.LoadEstatusSeguimientoAsync(evento.id_evento);
-            var eventoConEstatus = evento.ToEventoConEstatusSeguimientosDto(
-                estatusSeguimiento,
-                estatusDefault);
+        var estatusPorEvento = await _repositoryManager.SeguimientoRepository
+            .GetEstatusByEventIdsAsync(eventsOwner.Select(e => e.id_evento));
 
-            eventosConRelaciones.Add(eventoConEstatus);
-        }
-
-        return eventosConRelaciones;
+        return [.. eventsOwner.Select(evento => evento.ToEventoConEstatusSeguimientosDto(
+            estatusPorEvento.GetValueOrDefault(evento.id_evento),
+            estatusDefault))];
     }
     public async Task<EventoResponseDto?> GetById(int eventoId, string userId)
     {
@@ -251,42 +239,42 @@ public class EventoService(
             return new TransactionEN { Message = "Estatus no encontrado", Success = false, Id = 0 };
         }
 
-        foreach (var eventoId in eventos.IdsEventos)
+        var idsEventos = eventos.IdsEventos.Distinct().ToArray();
+
+        if (idsEventos.Length == 0)
         {
-            var eventoExist = await _repositoryManager.EventoRepository.GetById(eventoId, idUsuario);
-
-            if (eventoExist == null)
-            {
-                _logger.LogInformation("al intentar actualizar el evento con el id:{id} no se encontró en la base de datos", eventoId);
-                continue;
-            }
-
-            eventoExist.idEstatus = idEstatus;
-
-            var resultEstatus = await _repositoryManager.EventoRepository.UpdateEstatus(eventoExist.id_evento, idEstatus);
-
-            if (!resultEstatus.Success)
-            {
-                _logger.LogInformation("Ocurrio un error al actualizar el estatus del evento con id:{eventoId}", eventoId);
-            }
+            return new TransactionEN { Message = "Estatus Actualizado con éxito", Success = true, Id = 0 };
         }
 
-        return new TransactionEN { Message = "Estatus Actualizado con éxito", Success = true, Id = 0 };
+        try
+        {
+            var actualizados = await _repositoryManager.EventoRepository.UpdateEstatusBulk(idsEventos, idEstatus, idUsuario);
+
+            if (actualizados == 0)
+            {
+                _logger.LogInformation("No se actualizó ningún evento (no existen o el usuario no tiene acceso): {Ids}", string.Join(",", idsEventos));
+            }
+
+            return new TransactionEN { Message = "Estatus Actualizado con éxito", Success = true, Id = actualizados };
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al actualizar el estatus de eventos: {Ids}", string.Join(",", idsEventos));
+            return new TransactionEN { Message = "Error al actualizar el estatus de los eventos", Success = false, Id = 0 };
+        }
     }
 
     public async Task<IEnumerable<EventoSeguiminentoDto>> GetFilteredSeguimiento(string userId, ReportSeguimientoRequest req)
     {
-        var eventos = await _repositoryManager.EventoRepository.GetFiltered(userId, req.IdEstado, req.IdsMunicipios, null, req.Search, req.Finicio, req.Ffin, null, null, true,req.IdsEstatusSeguimientos,req.Funcionario);
-        var eventosConRelaciones = new List<EventoSeguiminentoDto>();
+        var eventos = (await _repositoryManager.EventoRepository.GetFiltered(userId, req.IdEstado, req.IdsMunicipios, null, req.Search, req.Finicio, req.Ffin, null, null, true,req.IdsEstatusSeguimientos,req.Funcionario)).ToList();
         var estatusDefault = await _repositoryManager.EstatusRepository.GetById(1);
-        await _relationshipLoader.LoadRelationshipsBatchAsync([.. eventos]);
+        await _relationshipLoader.LoadRelationshipsBatchAsync(eventos);
 
-        foreach (var evento in eventos)
-        {
-            var estatusSeguimiento = await _relationshipLoader.LoadEstatusSeguimientoAsync(evento.id_evento);                       
-            eventosConRelaciones.Add(evento.ToEventoSeguiminentoDto(estatusSeguimiento, estatusDefault));
-        }
+        var estatusPorEvento = await _repositoryManager.SeguimientoRepository
+            .GetEstatusByEventIdsAsync(eventos.Select(e => e.id_evento));
 
-        return eventosConRelaciones;
+        return [.. eventos.Select(evento => evento.ToEventoSeguiminentoDto(
+            estatusPorEvento.GetValueOrDefault(evento.id_evento),
+            estatusDefault))];
     }
 }

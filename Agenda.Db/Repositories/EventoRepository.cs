@@ -1,4 +1,4 @@
-﻿using Agenda.Core.Interfaces.Repository;
+using Agenda.Core.Interfaces.Repository;
 using Agenda.Core.Models;
 using Agenda.Db.Interfaces.DB;
 
@@ -348,14 +348,8 @@ public class EventoRepository(IDatabaseService db) : IEventoRepository
         }
         if (idMpio != null && idMpio.Length > 0)
         {
-            var placeholders = new List<string>();
-            for (int i = 0; i < idMpio.Length; i++)
-            {
-                var name = $"@idMpio{i}";
-                parameters[name] = idMpio[i];
-                placeholders.Add(name);
-            }
-            where.Add($"idMpio IN ({string.Join(",", placeholders)})");
+            where.Add("TB_EVENTO.idMpio IN (SELECT T.c.value('.', 'int') FROM (VALUES (CAST(@idMpioXml AS XML))) v(x) CROSS APPLY v.x.nodes('/r/i') T(c))");
+            parameters["@idMpioXml"] = Context.IdsXml.ToParameter(idMpio);
         }
         if (idLocalidad.HasValue)
         {
@@ -434,14 +428,8 @@ public class EventoRepository(IDatabaseService db) : IEventoRepository
 
             if (idsFunSeguimiento != null && idsFunSeguimiento.Length > 0)
             {
-                var placeholders = new List<string>();
-                for (int i = 0; i < idsFunSeguimiento.Length; i++)
-                {
-                    var name = $"@idFunSeguimiento{i}";
-                    parameters[name] = idsFunSeguimiento[i];
-                    placeholders.Add(name);
-                }
-                where.Add($"TB_EVENTO.idFunSeguimiento IN ({string.Join(",", placeholders)})");
+                where.Add("TB_EVENTO.idFunSeguimiento IN (SELECT T.c.value('.', 'int') FROM (VALUES (CAST(@idsFunXml AS XML))) v(x) CROSS APPLY v.x.nodes('/r/i') T(c))");
+                parameters["@idsFunXml"] = Context.IdsXml.ToParameter(idsFunSeguimiento);
             }
 
         }
@@ -479,6 +467,26 @@ public class EventoRepository(IDatabaseService db) : IEventoRepository
             update TB_EVENTO 
             set idEstatus=@idEstatus
             where id_evento=@idEvento", Params, true, false);
+    }
+
+    public async Task<int> UpdateEstatusBulk(IEnumerable<int> idsEventos, int idEstatus, string userId)
+    {
+        var idList = idsEventos.Distinct().ToList();
+        if (idList.Count == 0) return 0;
+
+        var parameters = new Dictionary<string, object>
+        {
+            { "@idEstatus", idEstatus },
+            { "@idUserAuth", userId },
+            { "@idsXml", Context.IdsXml.ToParameter(idList) }
+        };
+
+        return await _db.ExecuteNonQueryAsync($@"
+            update TB_EVENTO
+            set idEstatus = @idEstatus
+            where id_evento in (SELECT T.c.value('.', 'int') FROM (VALUES (CAST(@idsXml AS XML))) v(x) CROSS APPLY v.x.nodes('/r/i') T(c))
+              and funcionario in (select funcionario_id from R_FuncionarioUsuario where user_id = @idUserAuth)",
+            parameters, false);
     }
 
 }

@@ -1,4 +1,4 @@
-﻿using Agenda.Core.Interfaces.Repository;
+using Agenda.Core.Interfaces.Repository;
 using Agenda.Core.Models;
 using Agenda.Db.Interfaces.DB;
 
@@ -33,17 +33,14 @@ public class MunicipioRepository(IDatabaseService db) : BaseRepository<Municipio
 
     public override async Task<IEnumerable<Municipio>> GetByIdsAsync(IEnumerable<int> ids)
     {
-        var idList = ids.ToList();
-        var parameters = new Dictionary<string, object>();
-        var placeholders = new List<string>();
+        var idList = ids.Distinct().ToList();
+        if (idList.Count == 0) return [];
 
-        for (int i = 0; i < idList.Count; i++)
+        var parameters = new Dictionary<string, object>
         {
-            var name = $"@id{i}";
-            parameters[name] = idList[i];
-            placeholders.Add(name);
-        }
-        var sql = @$"select idMpio,municipio from Municipios where idMpio IN ({string.Join(",", placeholders)})";
+            { "@idsXml", Context.IdsXml.ToParameter(idList) }
+        };
+        var sql = @"select idMpio,municipio from Municipios where idMpio IN (SELECT T.c.value('.', 'int') FROM (VALUES (CAST(@idsXml AS XML))) v(x) CROSS APPLY v.x.nodes('/r/i') T(c))";
 
         return await _db.GetRowsObject<Municipio>(sql, parameters, false);        
     }

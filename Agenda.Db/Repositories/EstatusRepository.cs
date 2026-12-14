@@ -1,4 +1,4 @@
-﻿using Agenda.Core.Interfaces.Repository;
+using Agenda.Core.Interfaces.Repository;
 using Agenda.Core.Models;
 using Agenda.Db.Interfaces.DB;
 
@@ -24,17 +24,14 @@ public class EstatusRepository(IDatabaseService db) : BaseRepository<Estatus>
 
     public override async Task<IEnumerable<Estatus>> GetByIdsAsync(IEnumerable<int> ids)
     {
-        var idList = ids.ToList();
-        var parameters = new Dictionary<string, object>();
-        var placeholders = new List<string>();
+        var idList = ids.Distinct().ToList();
+        if (idList.Count == 0) return [];
 
-        for (int i = 0; i < idList.Count; i++)
+        var parameters = new Dictionary<string, object>
         {
-            var name = $"@id{i}";
-            parameters[name] = idList[i];
-            placeholders.Add(name);
-        }
-        var sql = @$"select id,nombre from C_Estatus where id IN ({string.Join(",", placeholders)})";
+            { "@idsXml", Context.IdsXml.ToParameter(idList) }
+        };
+        var sql = @"select id,nombre from C_Estatus where id IN (SELECT T.c.value('.', 'int') FROM (VALUES (CAST(@idsXml AS XML))) v(x) CROSS APPLY v.x.nodes('/r/i') T(c))";
 
         return await _db.GetRowsObject<Estatus>(sql, parameters, false);
     }

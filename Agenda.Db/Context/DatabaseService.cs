@@ -48,6 +48,11 @@ public class DatabaseService(IAgendaSqlExecutor sqlExecutor, IDataMapper dataMap
         return result;
     }
 
+    public async Task<int> ExecuteNonQueryAsync(string storedProcedure, Dictionary<string, object>? parameters = null, bool setStoreProcedure = true)
+    {
+        return await _sqlExecutor.ExecuteNonQueryAsync(storedProcedure, parameters, setStoreProcedure);
+    }
+
     public void Dispose()
     {
         _sqlExecutor.Dispose();

@@ -15,4 +15,9 @@ public interface IEventoRepository
     Task<TransactionEN> Delete(int idEvento);
     Task<IEnumerable<Evento>> GetFiltered(string userId, int? idEstado = null, int[]? idMpio = null, int? idLocalidad = null, string? search = null, DateTime? from = null, DateTime? to = null, int? page = null, int? pageSize = null, bool? isFunSeguimiento = false, int[]? idsSeguimientos = null, int[]? idsFunSeguimientos = null);
     Task<TransactionEN> UpdateEstatus(int idEvento, int idEstatus);
+    /// <summary>
+    /// Actualiza el estatus de varios eventos en una sola consulta, solo si el usuario tiene acceso al evento.
+    /// Devuelve la cantidad de eventos actualizados.
+    /// </summary>
+    Task<int> UpdateEstatusBulk(IEnumerable<int> idsEventos, int idEstatus, string userId);
 }

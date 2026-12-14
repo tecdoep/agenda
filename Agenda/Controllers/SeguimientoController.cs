@@ -11,10 +11,11 @@ namespace Agenda.Controllers;
 [ApiController]
 [Route("api/eventos/{eventoId:int}/[controller]")]
 [Authorize]
-public class SeguimientoController(ISeguimientoService seguimientoService, ILogger<SeguimientoController> logger) : ControllerBase
+public class SeguimientoController(ISeguimientoService seguimientoService, ILogger<SeguimientoController> logger, IOutputCacheStore outputCacheStore) : ControllerBase
 {
     private readonly ISeguimientoService _seguimientoService = seguimientoService;
     private readonly ILogger<SeguimientoController> _logger = logger;
+    private readonly IOutputCacheStore _outputCacheStore = outputCacheStore;
     private const string _cacheTag = "seguimientos";
 
     [HttpGet]
@@ -82,6 +83,8 @@ public class SeguimientoController(ISeguimientoService seguimientoService, ILogg
 
         var seguimientoCreado = await _seguimientoService.GetByEventoId(eventoId, idUserAuth);
 
+        await _outputCacheStore.EvictByTagAsync(_cacheTag, default);
+
         return Ok(seguimientoCreado);
     }
 
@@ -106,6 +109,7 @@ public class SeguimientoController(ISeguimientoService seguimientoService, ILogg
 
         var seguimientoActualizado = await _seguimientoService.GetByEventoId(eventoId, idUserAuth);
               
+        await _outputCacheStore.EvictByTagAsync(_cacheTag, default);
 
         return Ok(seguimientoActualizado);
     }

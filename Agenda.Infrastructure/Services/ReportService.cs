@@ -4,13 +4,15 @@ using Agenda.Core.Enums;
 using Agenda.Core.Extensions;
 using Agenda.Core.Interfaces.Reports;
 using Agenda.Core.Interfaces.Repository;
+using Agenda.Core.Interfaces.Service;
 
 namespace Agenda.Infrastructure.Services;
 
-public class ReportService(IReportGeneratorFactory factory, IDbRepositoryManager repositoryManager) : IReportService
+public class ReportService(IReportGeneratorFactory factory, IDbRepositoryManager repositoryManager, IEventoRelationshipLoader relationshipLoader) : IReportService
 {
     private readonly IReportGeneratorFactory _factory = factory;
     private readonly IDbRepositoryManager _repositoryManager = repositoryManager;
+    private readonly IEventoRelationshipLoader _relationshipLoader = relationshipLoader;
 
     public async Task<(byte[] content, string contentType, string fileName)> GenerateReportAsync(
         string userId,
@@ -50,22 +52,9 @@ public class ReportService(IReportGeneratorFactory factory, IDbRepositoryManager
             }
         }
 
-        var eventos = await _repositoryManager.EventoRepository.GetFiltered(userId, req.IdEstado, req.IdMpio, req.IdLocalidad, req.Search, from, to, req.Page, req.PageSize);
+        var eventos = (await _repositoryManager.EventoRepository.GetFiltered(userId, req.IdEstado, req.IdMpio, req.IdLocalidad, req.Search, from, to, req.Page, req.PageSize)).ToList();
 
-        foreach (var evento in eventos)
-        {
-            var funcionario = _repositoryManager.FuncionarioRepository.GetById(evento.funcionario_id);
-            var estado = _repositoryManager.EstadoRepository.GetById(evento.idEstado);
-            var municipio = _repositoryManager.MunicipioRepository.GetById(evento.idMpio);
-            var eventosGestion = _repositoryManager.EventoGestionRepository.GetGestionByEvent(evento.id_evento);
-
-            await Task.WhenAll(funcionario, estado, municipio, eventosGestion);
-
-            evento.Estado = await estado;
-            evento.Municipio = await municipio;
-            evento.Funcionario = await funcionario;
-            evento.EventosGestion = await eventosGestion;
-        }
+        await _relationshipLoader.LoadRelationshipsBatchAsync(eventos);
 
         var generator = _factory.GetGenerator(req.Format);
 

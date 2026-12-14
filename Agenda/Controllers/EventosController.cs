@@ -30,6 +30,12 @@ public class EventosController(
     private const string _cacheTagProximos = "eventosproximos";
     private const string _cacheTagFuncionarios = "funcionarios";
 
+    private async Task InvalidarCacheEventos()
+    {
+        await _outputCacheStore.EvictByTagAsync(_cacheTag, default);
+        await _outputCacheStore.EvictByTagAsync(_cacheTagProximos, default);
+    }
+
     [HttpGet]
     [OutputCache(Tags = [_cacheTag], PolicyName = "UserPolicy")]
     [HasPermission("Form.Eventos.All")]
@@ -110,6 +116,8 @@ public class EventosController(
             return BadRequest(new { message = result.Message });
         }
 
+        await InvalidarCacheEventos();
+
         return result;
     }
 
@@ -131,6 +139,8 @@ public class EventosController(
             return BadRequest(new { message = result.Message });
         }
 
+        await InvalidarCacheEventos();
+
         return result;
     }
 
@@ -145,6 +155,8 @@ public class EventosController(
         {
             return BadRequest(new { message = result.Message });
         }
+
+        await InvalidarCacheEventos();
 
         return result;
     }
@@ -164,6 +176,8 @@ public class EventosController(
             
             return BadRequest(new { message = result.Message });
         }
+
+        await InvalidarCacheEventos();
 
         return result;
 

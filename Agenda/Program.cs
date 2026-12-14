@@ -161,12 +161,7 @@ builder.Services.AddSwaggerGen(option =>
 builder.Services.AddOutputCache(options =>
 {
     options.DefaultExpirationTimeSpan = TimeSpan.FromSeconds(60);
-    options.AddPolicy("UserPolicy", policy =>
-       policy.VaryByValue(context =>
-       {
-           var userId = context.User.FindFirst("id")?.Value ?? "anon";
-           return new KeyValuePair<string, string>("userId", userId);
-       }));
+    options.AddPolicy("UserPolicy", UserOutputCachePolicy.Instance);
 });
 
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
@@ -245,7 +240,8 @@ app.UseHttpsRedirection();
 app.UseRouting();
 app.UseCors("AllowAllOrigins");
 app.UseRateLimiter();
-app.UseOutputCache(); 
+app.UseAuthentication();
 app.UseAuthorization();
+app.UseOutputCache();
 app.MapControllers();
 app.Run();
