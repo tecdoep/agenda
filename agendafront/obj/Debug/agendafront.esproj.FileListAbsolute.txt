@@ -1,1 +1,0 @@
-C:\Users\Daniel Estrada\Documents\Visual Studio 2022\WebSites\AgendaApi\Agenda\AgendaFront\obj\Debug\agendafront.esproj.CoreCompileInputs.cache

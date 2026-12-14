@@ -476,3 +476,4 @@ uploads/*
 appsettings.json
 .vs/
 Agenda.Test/
+*.cache
