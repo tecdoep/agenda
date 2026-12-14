@@ -1,4 +1,4 @@
-Ôªøusing Agenda.Core.Interfaces.Repository;
+using Agenda.Core.Interfaces.Repository;
 using Agenda.Core.Models;
 using Agenda.Db.Interfaces.DB;
 
@@ -29,7 +29,7 @@ public class SeguimientoRepository(IDatabaseService db) : BaseRepository<Seguimi
     }
 
     /// <summary>
-    /// Obtiene el seguimiento de un evento espec√≠fico (sin relaciones)
+    /// Obtiene el seguimiento de un evento especÌfico (sin relaciones)
     /// </summary>
     public async Task<Seguimiento?> GetByEventoId(int eventoId)
     {
@@ -39,7 +39,7 @@ public class SeguimientoRepository(IDatabaseService db) : BaseRepository<Seguimi
         };
 
         return await _db.GetRow<Seguimiento>(@"
-            SELECT 
+            SELECT TOP 1
                 id,
                 proyecto,
                 acuerdos,
@@ -55,8 +55,8 @@ public class SeguimientoRepository(IDatabaseService db) : BaseRepository<Seguimi
 
     public Task<Seguimiento?> GetByIdWithDetails(int id)
     {
-        // Este m√©todo se mantiene por compatibilidad con la interfaz
-        // pero la l√≥gica real de cargar detalles estar√° en el servicio
+        // Este mÈtodo se mantiene por compatibilidad con la interfaz
+        // pero la lÛgica real de cargar detalles estar· en el servicio
         return GetById(id);
     }
 
@@ -163,7 +163,49 @@ public class SeguimientoRepository(IDatabaseService db) : BaseRepository<Seguimi
 	            C_Estatus.nombre
                 FROM P_Seguimiento 
                 inner join C_Estatus on P_Seguimiento.estatus_id=C_Estatus.id
-                WHERE evento_id=@eventoId", Params, false);
+                WHERE evento_id=@eventoId
+                ORDER BY P_Seguimiento.id DESC", Params, false);
+    }
+
+    public async Task<Dictionary<int, Estatus>> GetEstatusByEventIdsAsync(IEnumerable<int> eventoIds)
+    {
+        var idList = eventoIds.Distinct().ToList();
+        if (idList.Count == 0) return [];
+
+        var parameters = new Dictionary<string, object>
+        {
+            { "@idsXml", Context.IdsXml.ToParameter(idList) }
+        };
+
+        var rows = await _db.GetRowsObject<EventoEstatusItem>($@"
+            SELECT
+                ps.evento_id AS EventoId,
+                es.id AS EstatusId,
+                es.nombre AS EstatusNombre
+            FROM P_Seguimiento ps
+            LEFT JOIN C_Estatus es ON es.id = ps.estatus_id
+            WHERE ps.id IN (
+                SELECT MAX(ps2.id)
+                FROM P_Seguimiento ps2
+                WHERE ps2.evento_id IN (SELECT T.c.value('.', 'int') FROM (VALUES (CAST(@idsXml AS XML))) v(x) CROSS APPLY v.x.nodes('/r/i') T(c))
+                GROUP BY ps2.evento_id
+            )", parameters, false);
+
+        var result = new Dictionary<int, Estatus>();
+
+        foreach (var row in rows)
+        {
+            if (row.EstatusId.HasValue)
+            {
+                result[row.EventoId] = new Estatus
+                {
+                    Id = row.EstatusId.Value,
+                    Nombre = row.EstatusNombre ?? string.Empty
+                };
+            }
+        }
+
+        return result;
     }
 
     public override async Task<TransactionEN> Insert(Seguimiento seguimiento)
@@ -239,7 +281,7 @@ public class SeguimientoRepository(IDatabaseService db) : BaseRepository<Seguimi
             { "@otros", seguimientoTipoApoyo.Otros },
             { "@total_apoyos", seguimientoTipoApoyo.Total_apoyos }
         };
-        // ‚úÖ useTransaction = false - No abre transacci√≥n individual
+
         return await _db.ExecuteIUD(@"
             INSERT INTO R_SeguimientoTipoApoyo (seguimiento_id, tipoapoyo_id, hombres, mujeres, otros, total_apoyos)
             VALUES (@seguimiento_id, @tipoapoyo_id, @hombres, @mujeres, @otros, @total_apoyos);
@@ -260,4 +302,5 @@ public class SeguimientoRepository(IDatabaseService db) : BaseRepository<Seguimi
             VALUES (@seguimiento_id, @tipopersona_id);
             SELECT SCOPE_IDENTITY();", Params, true, false);
     }
+   
 }

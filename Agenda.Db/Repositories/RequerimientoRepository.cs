@@ -4,14 +4,14 @@ using Agenda.Db.Interfaces.DB;
 
 namespace Agenda.Db.Repositories;
 
-internal class RequerimientoRepository(IDatabaseService db) : BaseRepository<Requerimiento>
+internal class RequerimientoRepository(IDatabaseService db) : IReadRepository<Requerimiento>
 {
     private readonly IDatabaseService _db = db;
-    public override async Task<IEnumerable<Requerimiento>> GetAll()
+    public async Task<IEnumerable<Requerimiento>> GetAll()
     {
         return await _db.GetRowsObject<Requerimiento>("select id,nombre from C_Requerimientos", null, false);
     }
-    public override Task<Requerimiento?> GetById(int id)
+    public Task<Requerimiento?> GetById(int id)
     {
         var Params = new Dictionary<string, object>
         {

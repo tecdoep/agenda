@@ -5,7 +5,7 @@ namespace Agenda.Db.Repositories;
 
 public class RepositoryManager(
     IUsuarioRepository usuarioRepository,
-    IRepository<Estado> estadoRepository,
+    IEstadoRepository estadoRepository,
     IRepository<Municipio> municipioRepository,
     IRepository<Localidad> localidadRepository,
     IEventoRepository eventoRepository,
@@ -18,13 +18,14 @@ public class RepositoryManager(
     IRepository<TipoApoyo> tipoApoyoRepository,
     IRepository<TipoPersona> tipoPersonaRepository,
     IEventosSharedRepository eventoSharedRepository,
-    IFuncionariosGestionRepository funcionariosGestionRepository
+    IFuncionariosGestionRepository funcionariosGestionRepository,
+    IRolRepository rolRepository
 ) : IDbRepositoryManager, IDisposable
 {
     private bool _disposed = false;
 
     public IUsuarioRepository UsuarioRepository { get; } = usuarioRepository;
-    public IRepository<Estado> EstadoRepository { get; } = estadoRepository;
+    public IEstadoRepository EstadoRepository { get; } = estadoRepository;
     public IRepository<Municipio> MunicipioRepository { get; } = municipioRepository;
     public IRepository<Localidad> LocalidadRepository { get; } = localidadRepository;
     public IEventoRepository EventoRepository { get; } = eventoRepository;
@@ -38,7 +39,8 @@ public class RepositoryManager(
     public IRepository<TipoPersona> TipoPersonaRepository { get; } = tipoPersonaRepository;
     public IEventosSharedRepository EventoSharedRepository { get; } = eventoSharedRepository;
     public IFuncionariosGestionRepository FuncionariosGestionRepository { get; } = funcionariosGestionRepository;
-    
+    public IRolRepository RolRepository { get; } = rolRepository;
+
     public void Dispose()
     {
         Dispose(true);

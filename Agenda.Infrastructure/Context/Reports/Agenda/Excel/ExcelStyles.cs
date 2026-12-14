@@ -33,4 +33,12 @@ public static class ExcelStyles
 
         worksheet.Columns(columns).Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
     }
+
+    public static void DefaultWith(IXLWorksheet worksheet, string columns)
+    {
+        if (string.IsNullOrEmpty(columns))
+            return;
+
+        worksheet.Columns(columns).Width = 40;
+    }
 }

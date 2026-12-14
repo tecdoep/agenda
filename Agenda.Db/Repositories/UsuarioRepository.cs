@@ -5,11 +5,11 @@ using Agenda.Db.Interfaces.DB;
 
 namespace Agenda.Db.Repositories;
 
-public class UsuarioRepository(IDatabaseService db) : BaseRepository<Usuario>, IUsuarioRepository
+public class UsuarioRepository(IDatabaseService db) : IUsuarioRepository
 {
     private readonly IDatabaseService _db = db;
 
-    public override async Task<IEnumerable<Usuario>> GetAll()
+    public async Task<IEnumerable<Usuario>> GetAll()
     {
         var usuarios = await _db.GetRowsObject<Usuario>(@"select Id,NombreUsuario,Login,Activo,FechaAlta,rol,email from C_Usuarios where deleted_at is null", null, false);
 
@@ -78,7 +78,7 @@ public class UsuarioRepository(IDatabaseService db) : BaseRepository<Usuario>, I
         return BCrypt.Net.BCrypt.HashPassword(password);
     }
 
-    public override async Task<Usuario?> GetById(int id)
+    public async Task<Usuario?> GetById(int id)
     {
         var Params = new Dictionary<string, object>
         {
@@ -90,7 +90,6 @@ public class UsuarioRepository(IDatabaseService db) : BaseRepository<Usuario>, I
         return usuario;
 
     }
-
     public async Task<TransactionEN> UpdateProfile(int userId, UserProfile perfil)
     {
         var Params = new Dictionary<string, object>
@@ -146,4 +145,5 @@ public class UsuarioRepository(IDatabaseService db) : BaseRepository<Usuario>, I
             WHERE Id = @id",
             Params, false, false);
     }
+
 }

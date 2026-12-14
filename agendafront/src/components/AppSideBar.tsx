@@ -117,9 +117,9 @@ export function AppSidebar() {
 
   const rolClaim = claims?.find((claim) => claim.key === "rol");
   const userRole = rolClaim?.value.toLowerCase();
-
+  console.log(userRole);
   const navItems =
-    userRole === "admin"
+    userRole === "administrador"
       ? [...baseNavItems, ...adminNavItems]
       : userRole === "seguimiento"
         ? seguimientoNavItems

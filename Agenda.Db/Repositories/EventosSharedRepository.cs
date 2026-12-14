@@ -1,4 +1,4 @@
-﻿using Agenda.Core.Interfaces.Repository;
+using Agenda.Core.Interfaces.Repository;
 using Agenda.Core.Models;
 using Agenda.Db.Interfaces.DB;
 
@@ -41,9 +41,12 @@ public class EventosSharedRepository(IDatabaseService db) : BaseRepository<Event
             f.nombre_funcionario as compartidonombre,
             '#ff9f89' as color
         FROM TB_EVENTO e
-        INNER JOIN R_EventoFuncionario ef ON e.id_evento = ef.idEvento
         INNER JOIN TB_FUNCIONARIOS f ON e.funcionario = f.id_funcionario 
-        WHERE ef.idFuncionario in(select funcionario_id from R_FuncionarioUsuario where user_id=@idUserAuth)
+        WHERE EXISTS (
+            SELECT 1 FROM R_EventoFuncionario ef
+            WHERE ef.idEvento = e.id_evento
+              AND ef.idFuncionario IN (SELECT funcionario_id FROM R_FuncionarioUsuario WHERE user_id = @idUserAuth)
+        )
         order by fecha desc", Params, false);
     }
 
@@ -80,12 +83,15 @@ public class EventosSharedRepository(IDatabaseService db) : BaseRepository<Event
             f.nombre_funcionario as compartidonombre,
             '#ff9f89' as color
         FROM TB_EVENTO e
-        INNER JOIN R_EventoFuncionario ef ON e.id_evento = ef.idEvento
         INNER JOIN TB_FUNCIONARIOS f ON e.funcionario = f.id_funcionario 
         WHERE 
         e.fecha >= @Hoy
         AND e.fecha < DATEADD(DAY, 4, @Hoy)       
-        AND ef.idFuncionario in(select funcionario_id from R_FuncionarioUsuario where user_id=@idUserAuth)
+        AND EXISTS (
+            SELECT 1 FROM R_EventoFuncionario ef
+            WHERE ef.idEvento = e.id_evento
+              AND ef.idFuncionario IN (SELECT funcionario_id FROM R_FuncionarioUsuario WHERE user_id = @idUserAuth)
+        )
         order by fecha desc", Params, false);
     }
 
@@ -115,17 +121,15 @@ public class EventosSharedRepository(IDatabaseService db) : BaseRepository<Event
 
     public async Task<List<EventoFuncionario>> GetFuncionariosByIdsAsync(IEnumerable<int> eventosIds)
     {
-        var idList = eventosIds.ToList();
-        var parameters = new Dictionary<string, object>();
-        var placeholders = new List<string>();
+        var idList = eventosIds.Distinct().ToList();
+        if (idList.Count == 0) return [];
 
-        for (int i = 0; i < idList.Count; i++)
+        var parameters = new Dictionary<string, object>
         {
-            var name = $"@id{i}";
-            parameters[name] = idList[i];
-            placeholders.Add(name);
-        }
-        var sql = @$"select Id,idEvento,idFuncionario from R_EventoFuncionario where idEvento IN ({string.Join(",", placeholders)})";
+            { "@idsXml", Context.IdsXml.ToParameter(idList) }
+        };
+        var sql = @"select Id,idEvento,idFuncionario from R_EventoFuncionario
+        where idEvento IN (SELECT T.c.value('.', 'int') FROM (VALUES (CAST(@idsXml AS XML))) v(x) CROSS APPLY v.x.nodes('/r/i') T(c))";
 
         return await _db.GetRowsObject<EventoFuncionario>(sql, parameters, false);
     }

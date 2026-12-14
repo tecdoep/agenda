@@ -66,6 +66,7 @@ public class EventoConSeguimientosDto
     public string Estatus { get; set; } = string.Empty;
     public int IdFuncionario { get; set; }
     public int? IdFunSeguimiento { get; set; }
+    public string NombreFuncionarioSeguimiento = string.Empty;
     public string NombreFuncionario { get; set; } = string.Empty;
     public string? TelFuncionario { get; set; }
     public int? IdTipoVestimenta { get; set; }

@@ -1,4 +1,4 @@
-﻿using Agenda.Core.Interfaces.Repository;
+using Agenda.Core.Interfaces.Repository;
 using Agenda.Core.Models;
 using Agenda.Db.Interfaces.DB;
 
@@ -51,7 +51,7 @@ public class EventoGestionRepository(IDatabaseService db, IDatabaseGestionServic
     }
 
     /// <summary>
-    /// Asigna múltiples usuarios a un funcionario (SIN SQL Injection)
+    /// Asigna m�ltiples usuarios a un funcionario (SIN SQL Injection)
     /// </summary>
     public async Task<TransactionEN> SetFuncionariosGestion(int eventoId, List<int> funcionariosIds, List<int> agendaGestionIds)
     {
@@ -117,18 +117,17 @@ public class EventoGestionRepository(IDatabaseService db, IDatabaseGestionServic
 
     public async Task<List<EventoGestion>> GetGestionByEventsAsync(IEnumerable<int> eventosIds)
     {
-        var idList = eventosIds.ToList();
-        var parameters = new Dictionary<string, object>();
-        var placeholders = new List<string>();
+        var idList = eventosIds.Distinct().ToList();
+        if (idList.Count == 0) return [];
 
-        for (int i = 0; i < idList.Count; i++)
+        var parameters = new Dictionary<string, object>
         {
-            var name = $"@id{i}";
-            parameters[name] = idList[i];
-            placeholders.Add(name);
-        }
-        var sql = @$"select eg.evento_id as EventoId, eg.funcionario_id as FuncionarioId, eg.agenda_id as AgendaId
-        from Evento_Gestion eg where evento_id IN ({string.Join(",", placeholders)})";
+            { "@idsXml", Context.IdsXml.ToParameter(idList) }
+        };
+        var sql = @"
+        select eg.evento_id as EventoId, eg.funcionario_id as FuncionarioId, eg.agenda_id as AgendaId
+        from Evento_Gestion eg
+        where eg.evento_id IN (SELECT T.c.value('.', 'int') FROM (VALUES (CAST(@idsXml AS XML))) v(x) CROSS APPLY v.x.nodes('/r/i') T(c))";
 
         return await _db.GetRowsObject<EventoGestion>(sql, parameters, false);
     }

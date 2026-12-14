@@ -1,15 +1,18 @@
 ﻿using Agenda.Core.Dtos.Reporte;
 using Agenda.Core.Dtos.Seguimiento;
 using Agenda.Core.Enums;
+using Agenda.Core.Extensions;
 using Agenda.Core.Interfaces.Reports;
 using Agenda.Core.Interfaces.Repository;
+using Agenda.Core.Interfaces.Service;
 
 namespace Agenda.Infrastructure.Services;
 
-public class ReportService(IReportGeneratorFactory factory, IDbRepositoryManager repositoryManager) : IReportService
+public class ReportService(IReportGeneratorFactory factory, IDbRepositoryManager repositoryManager, IEventoRelationshipLoader relationshipLoader) : IReportService
 {
     private readonly IReportGeneratorFactory _factory = factory;
     private readonly IDbRepositoryManager _repositoryManager = repositoryManager;
+    private readonly IEventoRelationshipLoader _relationshipLoader = relationshipLoader;
 
     public async Task<(byte[] content, string contentType, string fileName)> GenerateReportAsync(
         string userId,
@@ -49,22 +52,9 @@ public class ReportService(IReportGeneratorFactory factory, IDbRepositoryManager
             }
         }
 
-        var eventos = await _repositoryManager.EventoRepository.GetFiltered(userId, req.IdEstado, req.IdMpio, req.IdLocalidad, req.Search, from, to, false, req.Page, req.PageSize);
+        var eventos = (await _repositoryManager.EventoRepository.GetFiltered(userId, req.IdEstado, req.IdMpio, req.IdLocalidad, req.Search, from, to, req.Page, req.PageSize)).ToList();
 
-        foreach (var evento in eventos)
-        {
-            var funcionario = _repositoryManager.FuncionarioRepository.GetById(evento.funcionario_id);
-            var estado = _repositoryManager.EstadoRepository.GetById(evento.idEstado);
-            var municipio = _repositoryManager.MunicipioRepository.GetById(evento.idMpio);
-            var eventosGestion = _repositoryManager.EventoGestionRepository.GetGestionByEvent(evento.id_evento);
-
-            await Task.WhenAll(funcionario, estado, municipio, eventosGestion);
-
-            evento.Estado = await estado;
-            evento.Municipio = await municipio;
-            evento.Funcionario = await funcionario;
-            evento.EventosGestion = await eventosGestion;
-        }
+        await _relationshipLoader.LoadRelationshipsBatchAsync(eventos);
 
         var generator = _factory.GetGenerator(req.Format);
 
@@ -101,4 +91,63 @@ public class ReportService(IReportGeneratorFactory factory, IDbRepositoryManager
         var fileName = $"report_{format.ToString().ToLower()}_{DateTime.UtcNow:yyyyMMddHHmm}.{ext}";
         return (bytes, contentType, fileName);
     }
+
+    public async Task<(byte[] content, string contentType, string fileName)> GenerateReportSeguimientosAsync(
+         string userId,
+        ReportSeguimientoRequest req,
+        ReportFormat format,
+        CancellationToken ct = default
+    )
+    {
+        var eventos = await _repositoryManager.EventoRepository.GetFiltered(userId, req.IdEstado, req.IdsMunicipios, null, req.Search, req.Finicio, req.Ffin, null, null, true, req.IdsEstatusSeguimientos, req.Funcionario);
+        var listEventosConSeguimiento = new List<EventoConSeguimientosDto>();
+
+        foreach (var evento in eventos)
+        {
+            var funcionario = _repositoryManager.FuncionarioRepository.GetById(evento.funcionario_id);
+            var estado = _repositoryManager.EstadoRepository.GetById(evento.idEstado);
+            var municipio = _repositoryManager.MunicipioRepository.GetById(evento.idMpio);
+            var funcionarioSeguimiento = _repositoryManager.FuncionarioRepository.GetById(evento.idFunSeguimiento ?? 0);
+
+            await Task.WhenAll(funcionario, estado, municipio, funcionarioSeguimiento);
+
+            evento.Estado = await estado;
+            evento.Municipio = await municipio;
+            evento.Funcionario = await funcionario;
+            evento.FuncionarioSeguimiento = await funcionarioSeguimiento;
+            var seguimiento = await _repositoryManager.SeguimientoRepository.GetByEventoId(evento.id_evento);
+
+            if (seguimiento != null)
+            {
+                var tiposApoyoTask = _repositoryManager.SeguimientoRepository.GetTiposApoyoBySeguimientoId(seguimiento.Id);
+                var tiposPersonaTask = _repositoryManager.SeguimientoRepository.GetTiposPersonaBySeguimientoId(seguimiento.Id);
+                var tipoEstatusTask = _repositoryManager.EstatusRepository.GetById(seguimiento.Estatus_id);
+
+                await Task.WhenAll(tiposApoyoTask, tiposPersonaTask, tipoEstatusTask);
+
+                seguimiento.SeguimientosTiposApoyo = await tiposApoyoTask;
+                seguimiento.SeguimientosTiposPersona = await tiposPersonaTask;
+                seguimiento.Estatus = await tipoEstatusTask;
+            }
+            var eventoResponse = evento.ToResponseDto();
+            var eventoConSeguimiento = eventoResponse.ToEventoConSeguimientosDto(seguimiento);
+            listEventosConSeguimiento.Add(eventoConSeguimiento);
+
+        }
+        var generator = _factory.GetGenerator(format);
+
+        var bytes = await generator.GenerateConcentratedSeguimientoReport([.. listEventosConSeguimiento], ct);
+
+        var (contentType, ext) = format switch
+        {
+            ReportFormat.Word => ("application/vnd.openxmlformats-officedocument.wordprocessingml.document", "docx"),
+            ReportFormat.Excel => ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx"),
+            ReportFormat.Pdf => ("application/pdf", "pdf"),
+            _ => ("application/octet-stream", "bin")
+        };
+
+        var fileName = $"report_{format.ToString().ToLower()}_{DateTime.UtcNow:yyyyMMddHHmm}.{ext}";
+        return (bytes, contentType, fileName);
+    }
+
 }

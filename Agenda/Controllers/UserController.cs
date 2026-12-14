@@ -3,6 +3,7 @@ using Agenda.Core.Extensions;
 using Agenda.Core.Interfaces.Repository;
 using Agenda.Core.Interfaces.Service;
 using Agenda.Core.Models;
+using Agenda.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
@@ -17,13 +18,15 @@ public class UserController(
     IJwtService jwtService,
     IRefreshTokenStore refreshTokenStore,
     ILogger<UserController> logger,
-    IOutputCacheStore outputCacheStore) : ControllerBase
+    IOutputCacheStore outputCacheStore,
+    IPermisoCacheService permissonCacheService) : ControllerBase
 {
     private readonly IDbRepositoryManager _repositoryManager = repositoryManager;
     private readonly IJwtService _jwtService = jwtService;
     private readonly IRefreshTokenStore _refreshTokenStore = refreshTokenStore;
     private readonly ILogger<UserController> _logger = logger;
     private readonly IOutputCacheStore _outputCacheStore = outputCacheStore;
+    private readonly IPermisoCacheService _permissionCacheService = permissonCacheService;
     private const string _cacheTag = "users";
     private const string _cacheTagLoggedInUser = "logged_user";
 
@@ -47,11 +50,16 @@ public class UserController(
             return Unauthorized(new { error = "Credenciales inválidas" });
         }
 
-        var accessToken = _jwtService.GenerateToken(user);
+        //obtener los roles
+        var roles = await _repositoryManager.RolRepository.GetRolesByUserId(int.Parse(user.id!.Value.ToString()));
+
+        var accessToken = _jwtService.GenerateToken(user,roles.FirstOrDefault());
         var refreshToken = await _refreshTokenStore.CreateToken(user.id!.Value);
         var expiresIn = DateTime.UtcNow.AddHours(1);
 
         _logger.LogInformation("Inicio de sesión exitoso para el usuario: {Usuario}", login.Usuario);
+
+        _permissionCacheService.ClearUserCachePermissions(user.id!.Value);
 
         return Ok(new
         {
@@ -89,7 +97,9 @@ public class UserController(
 
         await _refreshTokenStore.RevokeToken(storedToken.Token);
 
-        var newAccessToken = _jwtService.GenerateToken(user);
+        var roles = await _repositoryManager.RolRepository.GetRolesByUserId(user.id!.Value);
+
+        var newAccessToken = _jwtService.GenerateToken(user, roles.FirstOrDefault());
         var newRefreshToken = await _refreshTokenStore.CreateToken(user.id!.Value);
 
         _logger.LogInformation("Tokens renovados para usuario: {Usuario}", user.NombreUsuario);
@@ -117,6 +127,7 @@ public class UserController(
     }
 
     [HttpPost("register"), Authorize]
+    [HasPermission("Form.Usuario.Register")]
     public async Task<ActionResult<TransactionEN>> Register([FromBody] UsuarioCreateDto dto)
     {
         if (!ModelState.IsValid)
@@ -145,12 +156,27 @@ public class UserController(
 
         await _repositoryManager.UsuarioFuncionarioRepository.SetFuncionarios(result.Id, dto.FuncionariosIds);
 
+        if (dto.RolesIds.Count > 0)
+        {
+            foreach (var rolId in dto.RolesIds)
+            {
+                var resultadoRol = await _repositoryManager.RolRepository.AsignarRolAUsuario(result.Id, rolId);
+
+                if (!resultadoRol.Success)
+                {
+                    _logger.LogError("No se pudo asignar el rol {RolId} al usuario {UsuarioId}: {Message}",
+                        rolId, result.Id, resultadoRol.Message);
+                }
+            }
+        }
+
         await _outputCacheStore.EvictByTagAsync(_cacheTag, default);
 
         return Ok(result);
     }
 
     [HttpPut("{id:int}"), Authorize]
+    [HasPermission("Form.Usuario.Update")]
     public async Task<ActionResult<TransactionEN>> Update(int id, [FromBody] UsuarioUpdateDto dto)
     {
         if (!ModelState.IsValid)
@@ -205,6 +231,33 @@ public class UserController(
             }
         }
 
+        if (dto.RolesIds.Count > 0)
+        {
+            var rolesActuales = await _repositoryManager.RolRepository.GetRolesByUserId(id);
+            var rolesActualesIds = rolesActuales.Select(r => r.Id).ToList();
+            var rolesNuevosIds = dto.RolesIds;
+            var rolesAEliminar = rolesActualesIds.Except(rolesNuevosIds).ToList();
+            var rolesANuevo = rolesNuevosIds.Except(rolesActualesIds).ToList();
+            foreach (var rolId in rolesAEliminar)
+            {
+                var resultadoRol = await _repositoryManager.RolRepository.RemoverRolDeUsuario(id, rolId);
+                if (!resultadoRol.Success)
+                {
+                    _logger.LogError("No se pudo remover el rol {RolId} del usuario {UsuarioId}: {Message}",
+                        rolId, id, resultadoRol.Message);
+                }
+            }
+            foreach (var rolId in rolesANuevo)
+            {
+                var resultadoRol = await _repositoryManager.RolRepository.AsignarRolAUsuario(id, rolId);
+                if (!resultadoRol.Success)
+                {
+                    _logger.LogError("No se pudo asignar el rol {RolId} al usuario {UsuarioId}: {Message}",
+                        rolId, id, resultadoRol.Message);
+                }
+            }
+        }
+
         await _outputCacheStore.EvictByTagAsync(_cacheTag, default);
 
         return Ok(result);
@@ -212,6 +265,7 @@ public class UserController(
 
     [HttpGet, Authorize]
     [OutputCache(Tags = [_cacheTag])]
+    [HasPermission("Form.Usuario.List")]
     public async Task<ActionResult<List<UsuarioResponseDto>>> GetAllUsers()
     {
         var users = await _repositoryManager.UsuarioRepository.GetAll();
@@ -219,6 +273,8 @@ public class UserController(
         foreach (var user in users)
         {
             var userFun = await _repositoryManager.UsuarioFuncionarioRepository.GetByUserId(user.id!.Value);
+            var roles = await _repositoryManager.RolRepository.GetRolesByUserId(user.id!.Value);
+            user.rol = roles.FirstOrDefault()?.Id.ToString() ?? string.Empty;
             user.UsuarioFuncionarios = userFun;
         }
 
@@ -273,6 +329,7 @@ public class UserController(
     }
 
     [HttpDelete("{id:int}"), Authorize]
+    [HasPermission("Form.Usuario.Delete")]
     public async Task<ActionResult<TransactionEN>> Delete(int id)
     {
 

@@ -68,4 +68,9 @@ public class WordReportGenerator(IWebHostEnvironment env) : IReportGenerator
     {
         throw new NotImplementedException();
     }
+
+    public Task<byte[]> GenerateConcentratedSeguimientoReport(EventoConSeguimientosDto[] seguimientoDto, CancellationToken ct = default)
+    {
+        throw new NotImplementedException();
+    }
 }

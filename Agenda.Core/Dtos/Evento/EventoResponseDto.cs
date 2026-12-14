@@ -28,6 +28,7 @@ public class EventoResponseDto
 
     public int IdFuncionario { get; set; }
     public int? IdFunSeguimiento { get; set; }
+    public string NombreFuncionarioSeguimiento { get; set; } = string.Empty;
     public string NombreFuncionario { get; set; } = string.Empty;
     public string? TelFuncionario { get; set; }
 
@@ -51,6 +52,19 @@ public class EventoConEstatusSeguimientosDto : EventoResponseDto
 {
     public int IdEstatusSeguimiento { get; set; }
     public string NombreEstatusSeguimiento { get; set; } = string.Empty;
+}
+
+public class EventoSeguiminentoDto
+{
+    public int IdEvento { get; set; }
+    public string NombreEvento { get; set; } = string.Empty;
+    public DateTime Fecha { get; set; }
+    public DateTime Fin { get; set; }
+    public string Lugar { get; set; } = string.Empty;
+    public int IdEstatusSeguimiento { get; set; }
+    public string NombreEstatusSeguimiento { get; set; } = string.Empty;
+    public string FuncionarioResponsable { get; set; } = string.Empty;
+    public string Municipio { get; set; } = string.Empty;
 }
 public class FuncionarioGestionDto
 {

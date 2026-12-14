@@ -46,6 +46,7 @@ public class EventoRelationshipLoader(
         var municipiosIds = eventos.Select(e => e.idMpio).Distinct().ToList();
         var eventosIds = eventos.Select(e => e.id_evento).ToList();
         var estatusIds = eventos.Select(e => e.idEstatus).Distinct().ToList();
+        var funcionariosSeguimientoIds = eventos.Where(e => e.idFunSeguimiento.HasValue).Select(e => e.idFunSeguimiento!.Value).Distinct().ToList();
 
         var funcionariosTask = LoadFuncionarios(funcionariosIds);
         var estadosTask = LoadEstados(estadosIds);
@@ -53,6 +54,8 @@ public class EventoRelationshipLoader(
         var eventosGestionTask = CargarEventosGestionBatch(eventosIds);
         var estatusTask = LoadEstatus(estatusIds);
         var funcionariosCompartidosTask = CargarFuncionariosCompartidosBatch(eventosIds);
+        var funcionariosSeguimientoTask = LoadFuncionarios(funcionariosSeguimientoIds);
+
 
         await Task.WhenAll(
             funcionariosTask,
@@ -60,7 +63,8 @@ public class EventoRelationshipLoader(
             municipiosTask,
             eventosGestionTask,
             estatusTask,
-            funcionariosCompartidosTask
+            funcionariosCompartidosTask,
+            funcionariosSeguimientoTask
         );
 
         var funcionarios = await funcionariosTask;
@@ -69,6 +73,7 @@ public class EventoRelationshipLoader(
         var eventosGestion = await eventosGestionTask;
         var estatus = await estatusTask;
         var funcionariosCompartidos = await funcionariosCompartidosTask;
+        var funcionariosSeguimiento = await funcionariosSeguimientoTask;
 
         var funcionariosDict = funcionarios.ToDictionary(f => f.IdFuncionario);
         var estadosDict = estados.ToDictionary(e => e.idEstado);
@@ -80,6 +85,7 @@ public class EventoRelationshipLoader(
         var funcionariosCompartidosDict = funcionariosCompartidos
             .GroupBy(fc => fc.IdEvento)
             .ToDictionary(g => g.Key, g => g.ToList());
+        var funcionariosSeguimientoDict = funcionariosSeguimiento.ToDictionary(f => f.IdFuncionario);
 
         foreach (var evento in eventos)
         {
@@ -89,6 +95,9 @@ public class EventoRelationshipLoader(
             evento.Estatus = estatusDict.GetValueOrDefault(evento.idEstatus);
             evento.EventosGestion = eventosGestionDict.GetValueOrDefault(evento.id_evento, []);
             evento.EventoFuncionarios = funcionariosCompartidosDict.GetValueOrDefault(evento.id_evento, []);
+            evento.FuncionarioSeguimiento = evento.idFunSeguimiento.HasValue
+                ? funcionariosSeguimientoDict.GetValueOrDefault(evento.idFunSeguimiento.Value)
+                : null;
         }
 
         return eventos;

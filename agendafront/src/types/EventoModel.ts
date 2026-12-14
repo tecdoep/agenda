@@ -46,9 +46,21 @@ interface Event {
   tipoEvento: TIPOEVENTO;
 }
 
-export interface EventSeguimiento extends Event {
+export interface EventSeg extends Event {
   idEstatusSeguimiento: number;
   nombreEstatusSeguimiento: string;
+}
+
+export interface EventSeguimiento {
+  idEvento: number;
+  nombreEvento: string;
+  fecha: string;
+  fin: string;
+  lugar: string;
+  idEstatusSeguimiento: number;
+  nombreEstatusSeguimiento: string;
+  funcionarioResponsable: string;
+  municipio: string;
 }
 
 export interface Seguimiento extends Event {
@@ -88,6 +100,12 @@ interface TipoPersona {
   nombre: string;
 }
 
+export interface Rol {
+  id: number;
+  nombre: string;
+  descripcion: string;
+}
+
 interface SeguimientoData {
   idEvento: number;
   evento: string;
@@ -104,4 +122,14 @@ export type {
   SeguimientoData,
   TipoApoyo,
   TipoPersona,
+};
+
+export type SearchCriteria = {
+  search: string | null;
+  idsEstatusSeguimientos: string[];
+  idEstado: string | null;
+  idsMunicipios: string[] | null;
+  funcionario: string[] | null;
+  finicio: Date | null;
+  ffin: Date | null;
 };

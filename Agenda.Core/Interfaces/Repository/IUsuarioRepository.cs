@@ -3,7 +3,7 @@ using Agenda.Core.Models;
 
 namespace Agenda.Core.Interfaces.Repository;
 
-public interface IUsuarioRepository : IRepository<Usuario>
+public interface IUsuarioRepository : IReadRepository<Usuario>
 {
     Task<Usuario?> GetByUserName(string username);
     Task<TransactionEN> InsertUser(Usuario usuario);

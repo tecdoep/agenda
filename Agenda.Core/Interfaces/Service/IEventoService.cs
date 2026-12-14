@@ -25,7 +25,7 @@ public interface IEventoService
     /// Obtiene eventos por funcionario de seguimiento
     /// </summary>
     Task<IEnumerable<EventoConEstatusSeguimientosDto>> LoadByFunSeguimiento(string userId);
-    Task<IEnumerable<EventoConEstatusSeguimientosDto>> GetFilteredSeguimiento(string userId, ReportRequest req);
+    Task<IEnumerable<EventoSeguiminentoDto>> GetFilteredSeguimiento(string userId, ReportSeguimientoRequest req);
 
     /// <summary>
     /// Obtiene un evento por ID con sus relaciones cargadas

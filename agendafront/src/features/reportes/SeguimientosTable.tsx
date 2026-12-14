@@ -9,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { SeguimientoData } from "@/types/EventoModel";
+import type { EventSeguimiento } from "@/types/EventoModel";
 import {
   createColumnHelper,
   flexRender,
@@ -23,11 +23,11 @@ import { ArrowUpDown, ChevronDown, ChevronUp, PackageOpen } from "lucide-react";
 import { memo, useMemo, useState } from "react";
 
 interface Props {
-  data: SeguimientoData[];
+  data: EventSeguimiento[];
   isLoading: boolean;
   paginationLoading?: boolean;
 }
-const columnHelper = createColumnHelper<SeguimientoData>();
+const columnHelper = createColumnHelper<EventSeguimiento>();
 const SeguimientosTable = ({
   data,
   isLoading,
@@ -38,6 +38,19 @@ const SeguimientosTable = ({
     pageIndex: 0,
     pageSize: 10,
   });
+
+  const estatusColor = (status: number) => {
+    switch (status) {
+      case 1:
+        return "bg-blue-100 text-blue-700 px-3";
+      case 2:
+        return "bg-amber-100 text-amber-700 px-3";
+      case 3:
+        return "bg-green-100 text-green-700 px-3";
+      default:
+        return "bg-gray-500";
+    }
+  };
 
   const columns = useMemo(
     () => [
@@ -50,10 +63,38 @@ const SeguimientosTable = ({
           </Badge>
         ),
       }),
-      columnHelper.accessor("evento", {
+      columnHelper.accessor("nombreEvento", {
         header: "Evento",
         size: undefined,
         cell: (info) => <span className="font-medium">{info.getValue()}</span>,
+      }),
+      columnHelper.accessor("fecha", {
+        header: "Fecha",
+        size: undefined,
+        cell: (info) => <span className="font-medium">{info.getValue()}</span>,
+      }),
+      columnHelper.accessor("funcionarioResponsable", {
+        header: "Asignado a",
+        size: undefined,
+        cell: (info) => <span className="font-medium">{info.getValue()}</span>,
+      }),
+      columnHelper.accessor("municipio", {
+        header: "Municipio",
+        size: undefined,
+        cell: (info) => <span className="font-medium">{info.getValue()}</span>,
+      }),
+      columnHelper.accessor("nombreEstatusSeguimiento", {
+        header: "Estatus",
+        size: undefined,
+        cell: (info) => (
+          <span className="font-medium">
+            <Badge
+              className={estatusColor(info.row.original.idEstatusSeguimiento)}
+            >
+              {info.getValue()}
+            </Badge>
+          </span>
+        ),
       }),
     ],
     [],

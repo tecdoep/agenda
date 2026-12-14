@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -30,27 +30,66 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import SeguimientosTable from "@/features/reportes/SeguimientosTable";
+import { useExcelSeguimiento } from "@/features/seguimientos/hooks/useExcelSeguimiento";
+import { useSeguimientoAsignadoData } from "@/features/seguimientos/hooks/useSeguimientoAsignadoData";
+import { useEstatus } from "@/hooks/useEstatus";
 import { useLocationData } from "@/hooks/useLocationData";
 import { cn } from "@/lib/utils";
+import type { SearchCriteria } from "@/types/EventoModel";
 
 export default function ReporteSeguimiento() {
-  const {
-    estados,
-    municipios,
-    funcionariosAuth: funcionarios,
-  } = useLocationData();
+  const { data: estatusData } = useEstatus();
 
   const [searchText, setSearchText] = useState("");
   const [startDate, setStartDate] = useState<Date | undefined>();
   const [endDate, setEndDate] = useState<Date | undefined>();
   const [selectedMunicipios, setSelectedMunicipios] = useState<string[]>([]);
-  const [selectedEstado, setSelectedEstado] = useState<string>("");
+  const [selectedEstado, setSelectedEstado] = useState<string>("0");
+  const [selectedEstatus, setSelectedEstatus] = useState<string[]>([]);
   const [selectedFuncionarios, setSelectedFuncionarios] = useState<string[]>(
     [],
   );
+  const [isSeaching, setIsSearching] = useState(false);
+  const [criteria, setCriteria] = useState<SearchCriteria>({
+    search: null,
+    idsEstatusSeguimientos: [],
+    idEstado: null,
+    idsMunicipios: [],
+    funcionario: [],
+    finicio: null,
+    ffin: null,
+  });
+  const { estados, municipios, funcionarios } =
+    useLocationData(+selectedEstado);
 
-  //const { isLoading, data} = useSeguimientoAsignadoData();
-  //setEvents(eventos.data || []);
+  const handleFilter = () => {
+    setCriteria({
+      search: searchText,
+      idsMunicipios: selectedMunicipios.length > 0 ? selectedMunicipios : [],
+      funcionario: selectedFuncionarios.length > 0 ? selectedFuncionarios : [],
+      idEstado: selectedEstado === "0" ? null : selectedEstado,
+      idsEstatusSeguimientos: selectedEstatus.length > 0 ? selectedEstatus : [],
+      finicio: startDate || null,
+      ffin: endDate || null,
+    });
+    setIsSearching(true);
+  };
+
+  const { isLoading, asiganados, proceso, finalizados } =
+    useSeguimientoAsignadoData(criteria, isSeaching);
+  const { getFile } = useExcelSeguimiento();
+
+  useEffect(() => {
+    if (isSeaching) {
+      setIsSearching(false);
+    }
+  }, [isSeaching]);
+
+  const EstatusOptions =
+    estatusData?.map((e) => ({
+      label: e.nombre,
+      value: e.id.toString(),
+    })) ?? [];
 
   const clearFilters = () => {
     setSearchText("");
@@ -59,6 +98,35 @@ export default function ReporteSeguimiento() {
     setSelectedMunicipios([]);
     setSelectedEstado("");
     setSelectedFuncionarios([]);
+  };
+
+  const cards = [
+    {
+      title: "Totales",
+      total: asiganados.length + proceso.length + finalizados.length,
+      bgcolor: "bg-blue-200",
+    },
+    {
+      title: "Asignados",
+      total: asiganados.length,
+      bgcolor: "bg-orange-200",
+    },
+    {
+      title: "En Proceso",
+      total: proceso.length,
+      bgcolor: "bg-yellow-200",
+    },
+    {
+      title: "Finalizados",
+      total: finalizados.length,
+      bgcolor: "bg-green-200",
+    },
+  ];
+
+  const onHandlerExcel = () => {
+    setIsSearching(true);
+    getFile(criteria);
+    setIsSearching(false);
   };
 
   return (
@@ -136,7 +204,6 @@ export default function ReporteSeguimiento() {
                     mode="single"
                     selected={endDate}
                     onSelect={setEndDate}
-                    initialFocus
                     className="pointer-events-auto"
                   />
                 </PopoverContent>
@@ -146,14 +213,13 @@ export default function ReporteSeguimiento() {
               <Label className="text-sm font-medium">
                 Estatus del Seguimiento
               </Label>
-              <Combobox
+              <MultiSelectCombobox
                 className="h-10"
-                items={estados.map((e) => ({
-                  value: e.idEstado.toString(),
-                  label: e.estado,
-                }))}
-                defaultSelected={selectedEstado}
-                placeholder="Selecciona un Estatus..."
+                options={EstatusOptions}
+                searchPlaceholder="Estatus del seguimiento..."
+                showBadges={false}
+                value={selectedEstatus}
+                onChange={setSelectedEstatus}
               />
             </div>
           </div>
@@ -171,7 +237,6 @@ export default function ReporteSeguimiento() {
                 placeholder="Selecciona un estado..."
                 onValueChange={(value) => {
                   setSelectedEstado(value);
-                  // Limpiar municipios cuando cambie el estado
                   setSelectedMunicipios([]);
                 }}
               />
@@ -210,7 +275,12 @@ export default function ReporteSeguimiento() {
               />
             </div>
             <div className="flex flex-col gap-2 md:flex-row md:mt-8">
-              <Button variant="default" className="w-full" onClick={() => {}}>
+              <Button
+                variant="default"
+                className="w-full"
+                onClick={handleFilter}
+                disabled={isLoading}
+              >
                 <SearchIcon className="mr-2 h-4 w-4" />
                 Filtrar
               </Button>
@@ -227,13 +297,15 @@ export default function ReporteSeguimiento() {
         </CardContent>
       </Card>
       <div className="grid gap-6 md:grid-cols-4">
-        {[1, 2, 3, 4].map(() => (
-          <Card>
-            <CardContent className="flex items-center md:flex-row gap-3">
-              <User className="h-14 w-14 bg-blue-200 rounded-full p-3" />
+        {cards.map((card) => (
+          <Card className={` ${card.bgcolor} bg-opacity-30`}>
+            <CardContent className={`flex items-center md:flex-row gap-3  `}>
+              <User
+                className={`h-14 w-14 rounded-full p-3 ${card.bgcolor} bg-opacity-90`}
+              />
               <div className="flex-1">
-                <div className="text-lg">Total de asignados</div>
-                <div className="text-2xl font-bold">{100}</div>
+                <div className="text-lg">{card.title}</div>
+                <div className="text-2xl font-bold">{card.total}</div>
               </div>
             </CardContent>
           </Card>
@@ -245,7 +317,7 @@ export default function ReporteSeguimiento() {
             <CardTitle className="text-lg">Resultados</CardTitle>
 
             <div className="flex gap-2">
-              <Button variant="outline" onClick={clearFilters}>
+              <Button variant="outline" onClick={onHandlerExcel}>
                 <Sheet className="mr-2 h-4 w-4" />
                 Exportar a Excel
               </Button>
@@ -256,8 +328,12 @@ export default function ReporteSeguimiento() {
               </Button>
             </div>
           </CardHeader>
+
           <CardContent className="flex items-center md:flex-row ">
-            <SeguimientosTable data={[]} isLoading={false} />
+            <SeguimientosTable
+              data={[...asiganados, ...proceso, ...finalizados]}
+              isLoading={isLoading}
+            />
           </CardContent>
         </Card>
       </div>

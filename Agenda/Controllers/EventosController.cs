@@ -5,6 +5,7 @@ using Agenda.Core.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
+using Agenda.Security;
 
 namespace Agenda.Controllers;
 
@@ -29,9 +30,15 @@ public class EventosController(
     private const string _cacheTagProximos = "eventosproximos";
     private const string _cacheTagFuncionarios = "funcionarios";
 
+    private async Task InvalidarCacheEventos()
+    {
+        await _outputCacheStore.EvictByTagAsync(_cacheTag, default);
+        await _outputCacheStore.EvictByTagAsync(_cacheTagProximos, default);
+    }
 
     [HttpGet]
     [OutputCache(Tags = [_cacheTag], PolicyName = "UserPolicy")]
+    [HasPermission("Form.Eventos.All")]
     public async Task<ActionResult<IEnumerable<EventoResponseDto>>> Index()
     {
         var idUserAuth = User.FindFirst("id")?.Value;
@@ -50,6 +57,7 @@ public class EventosController(
 
     [HttpGet("TodayAndTwoDays")]
     [OutputCache(Tags = [_cacheTagProximos], PolicyName = "UserPolicy")]
+    [HasPermission("Form.Eventos.Dashboard")]
     public async Task<ActionResult<IEnumerable<EventoResponseDto>>> FilterByTwoDays()
     {
         var idUserAuth = User.FindFirst("id")?.Value;
@@ -74,6 +82,7 @@ public class EventosController(
     }
 
     [HttpGet("{id:int}")]
+    [HasPermission("Form.Eventos.Detail")]
     public async Task<ActionResult<EventoResponseDto>> Details(int id)
     {
         var idUserAuth = User.FindFirst("id")?.Value ?? "";
@@ -89,6 +98,7 @@ public class EventosController(
     }
 
     [HttpPost]
+    [HasPermission("Form.Eventos.Create")]
     public async Task<ActionResult<TransactionEN<EventoResponseDto>>> Create([FromBody] EventoCreateDto dto)
     {
         var idUserAuth = User.FindFirst("id")?.Value ?? "";
@@ -106,10 +116,13 @@ public class EventosController(
             return BadRequest(new { message = result.Message });
         }
 
+        await InvalidarCacheEventos();
+
         return result;
     }
 
     [HttpPut("{id:int}")]
+    [HasPermission("Form.Eventos.Update")]
     public async Task<ActionResult<TransactionEN<EventoResponseDto>>> Update(int id, [FromBody] EventoUpdateDto dto)
     {
         var idUserAuth = User.FindFirst("id")?.Value ?? "0";
@@ -126,10 +139,13 @@ public class EventosController(
             return BadRequest(new { message = result.Message });
         }
 
+        await InvalidarCacheEventos();
+
         return result;
     }
 
     [HttpDelete("{id:int}"), Authorize]
+    [HasPermission("Form.Eventos.Delete")]
     public async Task<ActionResult<TransactionEN>> Delete(int id)
     {
         var idUserAuth = User.FindFirst("id")?.Value ?? "0";
@@ -139,6 +155,8 @@ public class EventosController(
         {
             return BadRequest(new { message = result.Message });
         }
+
+        await InvalidarCacheEventos();
 
         return result;
     }
@@ -153,12 +171,13 @@ public class EventosController(
 
         if (!result.Success)
         {
-            if (result.Message == "Estatus no encontrado")
-            {
+            if (result.Message == "Estatus no encontrado")            
                 return NotFound(new { message = result.Message });
-            }
+            
             return BadRequest(new { message = result.Message });
         }
+
+        await InvalidarCacheEventos();
 
         return result;
 

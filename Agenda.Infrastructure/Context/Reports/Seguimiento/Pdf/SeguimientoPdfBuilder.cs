@@ -47,7 +47,7 @@ public class SeguimientoPdfBuilder(IConfiguration configuration)
             ["Nombre del Evento"] = seguimientoDto.NombreEvento ?? "N/A",
             ["Fecha del Evento"] = seguimientoDto.Fecha.ToString("dd/MM/yyyy"),
             ["Lugar"] = seguimientoDto.Lugar ?? "N/A",
-            ["Funcionario Responsable"] = seguimientoDto.NombreFuncionario,
+            ["Funcionario Responsable"] = seguimientoDto.NombreFuncionarioSeguimiento,
             ["Compromisos"] = seguimientoDto.Observaciones ?? "N/A"
         };
 

@@ -14,15 +14,16 @@ public class JwtService(IConfiguration configuration) : IJwtService
 
     private const int AccessTokenMinutes = 60;
 
-    public string GenerateToken(Usuario user)
+    public string GenerateToken(Usuario user, Rol? rol )
     {
-        var claims = new[]
+        var claims = new List<Claim>
         {
-            new Claim("id", user.id.ToString()!),
-            new Claim("user", user.NombreUsuario),
-            new Claim("rol", user.rol ?? ""),
-            new Claim("auth", "true"),
+            new("id", user.id.ToString()!),
+            new ("user", user.NombreUsuario),
+            new ("rol", rol?.Nombre ?? ""),
+            new ("auth", "true"),
         };
+               
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["JWT:Key"]!));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);

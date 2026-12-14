@@ -3,8 +3,8 @@ import { useContext, useMemo } from "react";
 
 import { agendaApi } from "@/api/agenda.api";
 import AuthContext from "@/context/AuthContext";
-import { type EventSeguimiento } from "@/types/EventoModel";
-import type { EventSeguimientoData } from "../../dashboard/types/eventTypes";
+import type { EventSeg } from "@/types/EventoModel";
+import type { EventSeguimientoDataSeg } from "../../dashboard/types/eventTypes";
 
 export function useSeguimientoData() {
   const { claims } = useContext(AuthContext);
@@ -13,8 +13,8 @@ export function useSeguimientoData() {
   const {
     data: eventosSeguimientos,
     isLoading,
-    refetch,
-  } = useQuery<EventSeguimiento[]>({
+    refetch,    
+  } = useQuery<EventSeg[]>({
     queryKey: ["seguimientos", userId],
     queryFn: async () => {
       const response = await agendaApi.get("/Seguimientos");
@@ -23,7 +23,7 @@ export function useSeguimientoData() {
     enabled: !!userId,
   });
 
-  const eventData = useMemo<EventSeguimientoData>(() => {
+  const eventData = useMemo<EventSeguimientoDataSeg>(() => {
     if (!eventosSeguimientos) {
       return {
         asiganados: [],

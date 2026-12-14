@@ -2,7 +2,8 @@
 
 namespace Agenda.Core.Interfaces.Repository;
 
-public interface IFuncionariosRepository : IRepository<Funcionario>
+public interface IFuncionariosRepository : IReadRepository<Funcionario>
 {
-    Task<IEnumerable<Funcionario>> GetByUserId(int idUser);   
+    Task<IEnumerable<Funcionario>> GetByUserId(int idUser);
+    Task<IEnumerable<Funcionario>> GetByIdsAsync(IEnumerable<int> ids);
 }

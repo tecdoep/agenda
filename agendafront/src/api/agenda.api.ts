@@ -44,11 +44,20 @@ agendaApi.interceptors.response.use(
       original.headers.Authorization = `Bearer ${data.token}`;
       return agendaApi(original);
     }
-    
+
     return Promise.reject(error);
   },
 );
 
+agendaApi.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response && error.response.status === 403) {
+      toast.error("No tienes permisos para realizar esta acción.");
+    }
+    return Promise.reject(error);
+  },
+);
 const isTokenValid = (token: string): boolean => {
   try {
     const payload = JSON.parse(atob(token.split(".")[1]));

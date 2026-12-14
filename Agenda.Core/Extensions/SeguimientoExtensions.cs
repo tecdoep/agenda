@@ -84,6 +84,7 @@ public static class SeguimientoExtensions
             Estatus = evento.Estatus,
             IdFuncionario = evento.IdFuncionario,
             IdFunSeguimiento = evento.IdFunSeguimiento,
+            NombreFuncionarioSeguimiento= evento.NombreFuncionarioSeguimiento,
             NombreFuncionario = evento.NombreFuncionario,
             TelFuncionario = evento.TelFuncionario,
             IdTipoVestimenta = evento.IdTipoVestimenta,

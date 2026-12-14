@@ -34,6 +34,7 @@ public interface ISeguimientoService
     Task<TransactionEN> Delete(int id, string userId);
 
     Task<ArchivoPrivadoDto?> GetImage(int idSeguimiento, string filename);
+    
 
 
 }
