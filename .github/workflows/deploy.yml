@@ -37,17 +37,37 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           name: api
           path: ./artifacts/api
 
+      - name: Poner sitio en mantenimiento (app_offline.htm)
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_API_DIR: ${{ secrets.FTP_API_DIR }}
+        run: |
+          FTP_DIR="$FTP_API_DIR"
+          [[ "$FTP_DIR" != /* ]] && FTP_DIR="/$FTP_DIR"
+          FTP_DIR="${FTP_DIR%/}"
+          curl -sS --fail --user "$FTP_USERNAME:$FTP_PASSWORD" \
+            -T .github/deploy/app_offline.htm \
+            "ftp://$FTP_HOST${FTP_DIR}/app_offline.htm"
+          echo "app_offline.htm subido; esperando cierre de la aplicación..."
+          sleep 10
+
       - name: Deploy API (FTP)
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_HOST }}
+          port: 21
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftp
           local-dir: ./artifacts/api/
           server-dir: ${{ secrets.FTP_API_DIR }}
           dangerous-cleanup: false
@@ -56,3 +76,22 @@ jobs:
             **/Logs/**
             **/appsettings.Local.json
             **/appsettings.*.json
+
+      - name: Quitar mantenimiento (borrar app_offline.htm)
+        if: always()
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_API_DIR: ${{ secrets.FTP_API_DIR }}
+        run: |
+          FTP_DIR="$FTP_API_DIR"
+          [[ "$FTP_DIR" != /* ]] && FTP_DIR="/$FTP_DIR"
+          FTP_DIR="${FTP_DIR%/}"
+          if curl -sS --user "$FTP_USERNAME:$FTP_PASSWORD" \
+            -Q "DELE ${FTP_DIR}/app_offline.htm" \
+            "ftp://$FTP_HOST/"; then
+            echo "app_offline.htm eliminado; la aplicación se reinicia."
+          else
+            echo "::warning::No se pudo eliminar app_offline.htm (verifica que no haya quedado en el servidor)."
+          fi
