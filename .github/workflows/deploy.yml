@@ -26,6 +26,13 @@ jobs:
       - name: Publish API
         run: dotnet publish Agenda/Agenda.csproj -c Release -o ./artifacts/api
 
+      - name: Verificar web.config (sin WebDAV)
+        run: |
+          if ! grep -q 'WebDAVModule' ./artifacts/api/web.config; then
+            echo "::error::El web.config publicado no quita WebDAVModule (PUT/DELETE pueden fallar con 405)"
+            exit 1
+          fi
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
