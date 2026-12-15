@@ -4,10 +4,10 @@ Instrucciones para agentes de código trabajando en este repositorio. Responde e
 
 ## Comandos
 
-Backend (.NET 9, desde la raíz):
+Backend (.NET 10, desde la raíz):
 ```powershell
 dotnet run --project Agenda        # perfil https: https://localhost:7069 (Swagger en /swagger); http: :5008
-dotnet test                        # xUnit; Agenda.Test casi no tiene tests reales
+dotnet test                        # xUnit; Agenda.Test no compila (namespaces erróneos, preexistente)
 dotnet test --filter NombreTest    # un solo test
 ```
 
@@ -18,7 +18,7 @@ npm run build    # ejecuta tsc -b primero: un error de tipos rompe el build
 npm run lint
 ```
 
-No hay CI ni workflows de GitHub Actions.
+CI/CD: `origin` = `github.com/tecdoep/agenda`. Ramas `main` y `develop` (PRs de develop → main); los push a `main` disparan `.github/workflows/deploy.yml` (build + FTP a producción, usa secrets `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`, `FTP_API_DIR`). `Agenda/web.config` versionado quita WebDAV y el workflow verifica que el publish lo preserve.
 
 ## Configuración de arranque (el API crashea sin esto)
 
@@ -70,4 +70,8 @@ Frontend: la URL del API viene de `agendafront/.env` → `VITE_API_BASE_URL` (lo
 ## Otras fuentes de instrucciones
 
 - `.github/copilot-instructions.md`: usar sintaxis C# 12/13, estilo .NET 9.
-- `architecture.md` dice "ASP.NET Core 8" — está desactualizado; el target real es `net9.0` (ver csproj).
+- `architecture.md` dice "ASP.NET Core 8" — está desactualizado; el target real es `net10.0` (ver csproj).
+
+## Regla de flujo de git (obligatoria)
+
+- **Pedir autorización al usuario antes de CUALQUIER `git push` a ramas remotas** (`origin/*`). Hacer commit local está bien; push solo con permiso explícito.
